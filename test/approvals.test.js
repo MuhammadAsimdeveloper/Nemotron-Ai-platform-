@@ -49,3 +49,28 @@ test("approval refuses to overwrite a file changed after proposal creation", asy
   await fs.rm(root, { recursive: true, force: true });
   await fs.rm(data, { recursive: true, force: true });
 });
+
+test("approval rejects a symbolic-link destination instead of writing outside workspace", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-link-work-"));
+  const data = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-link-data-"));
+  const outside = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-link-outside-"));
+  const victim = path.join(outside, "victim.txt");
+  await fs.writeFile(victim, "unchanged");
+  await fs.symlink(victim, path.join(root, "target.txt"));
+  const store = new JsonStore(data);
+  await store.init();
+  const approval = await store.addApproval({
+    path: "target.txt",
+    summary: "Attempt to replace link",
+    content: "must not be written",
+    originalHash: null
+  });
+
+  await assert.rejects(decideApproval(store, root, approval.id, "approve"), /Symbolic links/);
+  assert.equal(await fs.readFile(victim, "utf8"), "unchanged");
+  assert.equal((await store.getApproval(approval.id)).status, "failed");
+
+  await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(data, { recursive: true, force: true });
+  await fs.rm(outside, { recursive: true, force: true });
+});
