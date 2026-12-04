@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { JsonStore } from "../src/store.js";
+import { decideApproval } from "../src/approvals.js";
+
+test("approval applies a new file only after explicit approval", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-approval-work-"));
+  const data = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-approval-data-"));
+  const store = new JsonStore(data);
+  await store.init();
+  const approval = await store.addApproval({
+    path: "src/generated.js",
+    summary: "Add generated module",
+    content: "export const answer = 42;",
+    originalHash: null
+  });
+
+  const reviewed = await decideApproval(store, root, approval.id, "approve");
+  assert.equal(reviewed.status, "approved");
+  assert.equal(await fs.readFile(path.join(root, "src", "generated.js"), "utf8"), "export const answer = 42;");
+
+  await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(data, { recursive: true, force: true });
+});
+
+test("approval refuses to overwrite a file changed after proposal creation", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-stale-work-"));
+  const data = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-stale-data-"));
+  await fs.writeFile(path.join(root, "app.js"), "old content");
+  const store = new JsonStore(data);
+  await store.init();
+  const hash = createHash("sha256").update("old content").digest("hex");
+  const approval = await store.addApproval({
+    path: "app.js",
+    summary: "Replace app",
+    content: "new content",
+    originalHash: hash
+  });
+  await fs.writeFile(path.join(root, "app.js"), "changed by another process");
+
+  await assert.rejects(decideApproval(store, root, approval.id, "approve"), /changed after this proposal/);
+  assert.equal((await store.getApproval(approval.id)).status, "failed");
+  assert.equal(await fs.readFile(path.join(root, "app.js"), "utf8"), "changed by another process");
+
+  await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(data, { recursive: true, force: true });
+});

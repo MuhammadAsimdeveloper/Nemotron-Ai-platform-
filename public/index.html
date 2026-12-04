@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <meta name="description" content="Local-first AI engineering workspace powered by Nemotron.">
+  <title>Nemotron AI Platform</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Nemotron AI Platform home">
+        <span class="brand-mark">N</span>
+        <span><strong>Nemotron</strong><small>AI WORKSPACE</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview</button>
+        <button class="nav-item" data-view="new-task"><span class="nav-icon">✳</span> New task</button>
+        <button class="nav-item" data-view="approvals"><span class="nav-icon">⌁</span> Approvals <span id="approval-nav-count" class="nav-count">0</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection-mark"><span id="connection-dot" class="dot"></span><span id="connection-label">Checking provider</span></div>
+        <div class="sidebar-note">Local-first by design.<br>Human approval before writes.</div>
+        <a class="text-link" href="https://build.nvidia.com/" target="_blank" rel="noreferrer">NVIDIA API access ↗</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">ENGINEERING CONTROL ROOM</div>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="local-badge"><span class="dot green"></span> LOCAL SESSION</span>
+          <button class="button button-primary button-small" id="header-new-task">＋ New task</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome">
+          <div>
+            <div class="eyebrow light">YOUR AI ENGINEERING TEAM</div>
+            <h2>Move from idea<br>to reviewed changes.</h2>
+            <p>Delegate investigation, architecture, code review, QA, and security work to focused AI agents.</p>
+            <button class="button button-light" id="welcome-new-task">Start a task <span>→</span></button>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="core">N<span>✳</span></div>
+            <span class="orbit-tag tag-a">PLAN</span><span class="orbit-tag tag-b">REVIEW</span><span class="orbit-tag tag-c">BUILD</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-label">TOTAL TASKS</div><div class="stat-value" id="stat-total">0</div><div class="stat-foot">Your recent agent activity</div></article>
+          <article class="stat-card"><div class="stat-label">COMPLETED</div><div class="stat-value" id="stat-completed">0</div><div class="stat-foot">Tasks with a final response</div></article>
+          <article class="stat-card"><div class="stat-label">AWAITING APPROVAL</div><div class="stat-value" id="stat-approvals">0</div><div class="stat-foot">Proposed changes not yet applied</div></article>
+          <article class="stat-card stat-provider"><div class="stat-label">AI PROVIDER</div><div class="stat-value provider-value" id="stat-provider">Checking</div><div class="stat-foot" id="stat-model">Detecting model configuration</div></article>
+        </div>
+
+        <div class="section-heading"><div><div class="eyebrow">RECENT WORK</div><h3>Latest tasks</h3></div><button class="text-button" data-view="new-task">Create task →</button></div>
+        <div id="recent-tasks" class="task-list"><div class="empty-state">Loading your activity…</div></div>
+
+        <div class="agent-strip">
+          <div class="section-heading compact"><div><div class="eyebrow">SPECIALIZED AGENTS</div><h3>Your virtual team</h3></div></div>
+          <div id="agent-cards" class="agent-grid"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-new-task">
+        <div class="page-intro"><div class="eyebrow">DELEGATE A WORK ITEM</div><h2>What should your team work on?</h2><p>Describe the outcome. The selected agent can inspect your workspace and prepare changes for approval.</p></div>
+        <form id="task-form" class="task-form">
+          <label for="agent-select">Choose an agent</label>
+          <select id="agent-select" name="agentId"></select>
+          <div id="agent-description" class="field-hint">Select a specialist to see its focus.</div>
+          <label for="task-prompt">Task brief</label>
+          <textarea id="task-prompt" name="prompt" rows="8" maxlength="6000" placeholder="Example: Audit this repository's authentication flow. Identify concrete security issues, inspect the relevant files, and propose fixes with tests."></textarea>
+          <div class="form-footer"><span>Up to 6,000 characters · No shell commands or automatic commits</span><button class="button button-primary" id="submit-task" type="submit">Run agent <span>→</span></button></div>
+          <div id="task-form-message" class="form-message" role="status"></div>
+        </form>
+        <div class="info-panel"><span class="info-icon">i</span><div><strong>Human-in-the-loop by default</strong><p>Agents can read workspace files and draft complete file changes. The platform will never apply those changes until you approve each proposal.</p></div></div>
+      </section>
+
+      <section class="view" id="view-approvals">
+        <div class="page-intro"><div class="eyebrow">HUMAN REVIEW GATE</div><h2>Proposed changes</h2><p>Review the complete proposed file content before approving. Rejected or stale proposals are not applied.</p></div>
+        <div id="approval-list" class="approval-list"><div class="empty-state">Loading approval queue…</div></div>
+      </section>
+
+      <footer class="footer"><span>Nemotron AI Platform <span id="footer-version">v1.0</span></span><span>Local-first · No paid dependencies · Human-reviewed writes</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

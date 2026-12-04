@@ -1,0 +1,56 @@
+export class OpenAICompatibleProvider {
+  constructor(config, fetchImpl = fetch) {
+    this.config = config;
+    this.fetchImpl = fetchImpl;
+  }
+
+  isConfigured() {
+    return Boolean(this.config.aiApiKey) || this.config.aiAllowNoKey;
+  }
+
+  endpoint() {
+    if (this.config.aiBaseUrl.endsWith("/chat/completions")) {
+      return this.config.aiBaseUrl;
+    }
+    return this.config.aiBaseUrl.replace(/\/+$/, "") + "/chat/completions";
+  }
+
+  async chat(payload) {
+    if (!this.isConfigured()) {
+      throw new Error("AI provider is not configured. Add NVIDIA_API_KEY to .env, or set AI_BASE_URL and AI_API_KEY for another OpenAI-compatible provider.");
+    }
+
+    let response;
+    try {
+      const headers = { "content-type": "application/json" };
+      if (this.config.aiApiKey) headers.authorization = "Bearer " + this.config.aiApiKey;
+      response = await this.fetchImpl(this.endpoint(), {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model: this.config.aiModel, ...payload }),
+        signal: AbortSignal.timeout(this.config.aiTimeoutMs)
+      });
+    } catch (error) {
+      if (error.name === "TimeoutError" || error.name === "AbortError") {
+        throw new Error("AI provider request timed out. Increase AI_TIMEOUT_MS or retry with a smaller task.");
+      }
+      throw new Error("Could not reach the AI provider: " + error.message);
+    }
+
+    const raw = await response.text();
+    let data;
+    try {
+      data = raw ? JSON.parse(raw) : {};
+    } catch {
+      data = { error: { message: raw.slice(0, 500) } };
+    }
+    if (!response.ok) {
+      const detail = data?.error?.message || data?.message || ("HTTP " + response.status);
+      throw new Error("AI provider error: " + String(detail).slice(0, 700));
+    }
+    if (!Array.isArray(data.choices) || !data.choices[0]?.message) {
+      throw new Error("AI provider returned an unexpected chat-completions response");
+    }
+    return data;
+  }
+}

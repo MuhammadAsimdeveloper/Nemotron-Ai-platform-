@@ -1,0 +1,16 @@
+{
+  "name": "nemotron-ai-platform",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Local-first multi-agent AI engineering workbench powered by Nemotron",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "check": "node --check src/server.js && node --check src/agent.js && node --check src/tools.js && node --check public/app.js"
+  },
+  "license": "MIT"
+}
