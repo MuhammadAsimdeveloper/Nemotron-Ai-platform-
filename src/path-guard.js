@@ -3,8 +3,19 @@ import path from "node:path";
 
 const BLOCKED_SEGMENTS = new Set([
   ".git", "node_modules", ".ssh", ".aws", ".azure", ".config",
-  ".next", ".cache"
+  ".next", ".cache", ".npm", ".vscode-server", "secrets", "credentials"
 ]);
+
+function isSensitiveName(name) {
+  const value = name.toLowerCase();
+  return value === ".env" ||
+    value.startsWith(".env.") ||
+    value === ".npmrc" ||
+    value === ".pypirc" ||
+    value === "id_rsa" ||
+    value === "id_ed25519" ||
+    [".pem", ".key", ".p12", ".pfx", ".jks"].some((suffix) => value.endsWith(suffix));
+}
 
 export function isInsidePath(root, target) {
   const relative = path.relative(root, target);
@@ -25,14 +36,8 @@ export async function resolveWorkspacePath(root, input) {
   if (segments.some((part) => !part || part === "." || part === "..")) {
     throw new Error("Path traversal or empty path segments are not allowed");
   }
-  if (segments.some((part) => BLOCKED_SEGMENTS.has(part.toLowerCase()))) {
-    throw new Error("This path is excluded from agent access");
-  }
-
-  const basename = segments.at(-1).toLowerCase();
-  if (basename === ".env" || basename.startsWith(".env.") ||
-      basename.endsWith(".pem") || basename.endsWith(".key")) {
-    throw new Error("Sensitive files are excluded from agent access");
+  if (segments.some((part) => BLOCKED_SEGMENTS.has(part.toLowerCase()) || isSensitiveName(part))) {
+    throw new Error("Sensitive or excluded paths are not available to agent tools");
   }
 
   const absoluteRoot = await fs.realpath(root);
@@ -46,10 +51,11 @@ export async function resolveWorkspacePath(root, input) {
     current = path.join(current, segment);
     try {
       const info = await fs.lstat(current);
-      if (info.isSymbolicLink()) throw new Error("Symbolic links are not allowed in workspace paths");
+      if (info.isSymbolicLink()) {
+        throw new Error("Symbolic links are not allowed in workspace paths");
+      }
     } catch (error) {
-      if (error.code === "ENOENT") break;
-      throw error;
+      if (error.code !== "ENOENT") throw error;
     }
   }
   return target;
