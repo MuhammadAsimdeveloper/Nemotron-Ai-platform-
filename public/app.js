@@ -73,6 +73,7 @@ function renderTasks() {
 function renderAgents() {
   const container = $("#agent-cards");
   const select = $("#agent-select");
+  const selectedAgent = select.value;
   container.replaceChildren();
   select.replaceChildren();
   for (const agent of state.agents) {
@@ -85,6 +86,9 @@ function renderAgents() {
     const option = node("option", "", agent.name);
     option.value = agent.id;
     select.append(option);
+  }
+  if (state.agents.some((agent) => agent.id === selectedAgent)) {
+    select.value = selectedAgent;
   }
   updateAgentDescription();
 }
@@ -190,14 +194,14 @@ $("#task-form").addEventListener("submit", async (event) => {
   const agentId = $("#agent-select").value;
   const message = $("#task-form-message");
   const submit = $("#submit-task");
-  if (prompt.length < 3) {
-    message.textContent = "Write a task brief of at least three characters.";
+  if (prompt.length < 3 || prompt.length > 6000) {
+    message.textContent = "Write a task brief between 3 and 6,000 characters.";
     return;
   }
   submit.disabled = true;
   message.textContent = "Submitting task…";
   try {
-    const result = await api("/api/tasks", {
+    await api("/api/tasks", {
       method: "POST",
       body: JSON.stringify({ prompt, agentId })
     });
