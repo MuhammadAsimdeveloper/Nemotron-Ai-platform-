@@ -153,7 +153,7 @@ function renderStats() {
   $("#stat-completed").textContent = state.tasks.filter((task) => task.status === "completed").length;
   $("#stat-approvals").textContent = state.approvals.filter((item) => item.status === "pending").length;
   $("#approval-nav-count").textContent = state.approvals.filter((item) => item.status === "pending").length;
-  $("#stat-provider").textContent = state.config?.providerConfigured ? "Connected" : "Not configured";
+  $("#stat-provider").textContent = state.config?.providerConfigured ? "Configured" : "Not configured";
   $("#stat-model").textContent = state.config?.providerConfigured
     ? state.config.model
     : "Add a key in .env to enable inference";
