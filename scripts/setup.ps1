@@ -1,0 +1,40 @@
+$ErrorActionPreference = "Stop"
+
+$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
+if (-not $nodeCommand) {
+  Write-Error "Node.js is not installed. Install Node.js 22 LTS, then reopen PowerShell."
+  exit 1
+}
+
+$nodeVersionText = (& node --version).Trim().TrimStart("v")
+try {
+  $nodeVersion = [version]$nodeVersionText
+} catch {
+  Write-Error "Could not determine the installed Node.js version: $nodeVersionText"
+  exit 1
+}
+if ($nodeVersion -lt [version]"20.11.0") {
+  Write-Error "Node.js 20.11 or newer is required. Installed version: $nodeVersionText"
+  exit 1
+}
+
+if (-not (Test-Path ".env")) {
+  Copy-Item ".env.example" ".env"
+  Write-Host "Created .env from .env.example. Add your NVIDIA_API_KEY to enable hosted inference." -ForegroundColor Yellow
+}
+if (-not (Test-Path "workspace")) {
+  New-Item -ItemType Directory -Path "workspace" | Out-Null
+}
+if (-not (Test-Path "data")) {
+  New-Item -ItemType Directory -Path "data" | Out-Null
+}
+
+Write-Host "Checking JavaScript syntax..." -ForegroundColor Cyan
+npm run check
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "Running automated tests..." -ForegroundColor Cyan
+npm test
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "Setup complete. Run 'npm start' to launch the dashboard." -ForegroundColor Green
