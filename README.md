@@ -24,19 +24,19 @@ A local-first AI engineering workbench powered by NVIDIA Nemotron or any OpenAI-
 
 Clone this repository, open PowerShell in its folder, then run:
 
-\`\`\`powershell
+```powershell
 npm run setup:windows
 npm start
-\`\`\`
+```
 
 Or run the setup script directly:
 
-\`\`\`powershell
+```powershell
 Copy-Item .env.example .env
 notepad .env
 npm test
 npm start
-\`\`\`
+```
 
 Open http://127.0.0.1:8787.
 
@@ -55,11 +55,11 @@ The default model is nvidia/nemotron-3-ultra-550b-a55b and the default base URL 
 
 For example, to connect an Ollama OpenAI-compatible endpoint, put these values in .env:
 
-\`\`\`dotenv
+```dotenv
 AI_BASE_URL=http://127.0.0.1:11434/v1
 AI_API_KEY=ollama
 AI_MODEL=qwen2.5-coder:7b
-\`\`\`
+```
 
 Use a model that your machine can run. Nemotron 3 Ultra is a 550-billion-parameter-class model and is not suitable for self-hosting on an ordinary 16 GB laptop.
 
@@ -67,9 +67,9 @@ Use a model that your machine can run. Nemotron 3 Ultra is a 550-billion-paramet
 
 The agent works in the folder configured by WORKSPACE_DIR (default: ./workspace). Clone or copy the repository you want it to inspect into that folder. For example, from the platform root:
 
-\`\`\`powershell
+```powershell
 git clone https://github.com/your-user/your-project.git workspace
-\`\`\`
+```
 
 If you prefer another path, set WORKSPACE_DIR in .env to that absolute or relative path, then restart the app. Keep the platform's own source repository separate from the code workspace you want the agents to modify.
 
@@ -110,11 +110,11 @@ Do not expose it to the public internet without adding authentication, authoriza
 
 ## Development
 
-\`\`\`bash
+```bash
 npm run check
 npm test
 npm start
-\`\`\`
+```
 
 No build step or dependency installation is required.
 
