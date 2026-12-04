@@ -33,8 +33,18 @@ function positiveInteger(value, fallback, min, max) {
   return Math.min(parsed, max);
 }
 
+export function isLoopbackHost(host) {
+  const normalized = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
+  return normalized === "127.0.0.1" || normalized === "localhost" || normalized === "::1";
+}
+
 export function loadConfig() {
   loadDotEnv();
+
+  const host = process.env.HOST || "127.0.0.1";
+  if (!isLoopbackHost(host)) {
+    throw new Error("This unauthenticated local build must bind only to localhost, 127.0.0.1, or ::1. Add authentication before enabling network access.");
+  }
 
   const aiBaseUrl = (process.env.AI_BASE_URL || "https://integrate.api.nvidia.com/v1")
     .trim().replace(/\/+$/, "");
@@ -50,7 +60,7 @@ export function loadConfig() {
 
   const aiApiKey = process.env.AI_API_KEY || process.env.NVIDIA_API_KEY || "";
   return Object.freeze({
-    host: process.env.HOST || "127.0.0.1",
+    host,
     port: positiveInteger(process.env.PORT, 8787, 1, 65535),
     workspaceRoot: path.resolve(process.cwd(), process.env.WORKSPACE_DIR || "./workspace"),
     dataDir: path.resolve(process.cwd(), process.env.DATA_DIR || "./data"),
