@@ -48,12 +48,33 @@ async function readJson(request) {
   }
 }
 
-function isSameOrigin(request) {
+function parseLocalHostHeader(value, expectedPort) {
+  if (typeof value !== "string" || value.length > 255) return null;
+  try {
+    const parsed = new URL("http://" + value);
+    const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const port = parsed.port ? Number(parsed.port) : 80;
+    if (parsed.username || parsed.password) return null;
+    if (!["localhost", "127.0.0.1", "::1"].includes(hostname)) return null;
+    if (port !== expectedPort) return null;
+    return { hostname, port };
+  } catch {
+    return null;
+  }
+}
+
+function isSameOrigin(request, config) {
+  const requestHost = parseLocalHostHeader(request.headers.host, config.port);
+  if (!requestHost) return false;
   const origin = request.headers.origin;
   if (!origin) return true;
   try {
     const parsed = new URL(origin);
-    return ["http:", "https:"].includes(parsed.protocol) && parsed.host === request.headers.host;
+    const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const port = parsed.port ? Number(parsed.port) : (parsed.protocol === "https:" ? 443 : 80);
+    return ["http:", "https:"].includes(parsed.protocol) &&
+      ["localhost", "127.0.0.1", "::1"].includes(hostname) &&
+      hostname === requestHost.hostname && port === requestHost.port;
   } catch {
     return false;
   }
@@ -74,10 +95,6 @@ function allowRate(request) {
     }
   }
   return bucket.count <= RATE_LIMIT;
-}
-
-function taskView(task) {
-  return task;
 }
 
 function scheduleTask(task, provider, store, config) {
@@ -131,8 +148,8 @@ async function createApplication() {
       const url = new URL(request.url, "http://localhost");
       const method = request.method || "GET";
 
-      if (!isSameOrigin(request)) {
-        sendJson(response, 403, { error: "Cross-origin request blocked" });
+      if (!isSameOrigin(request, config)) {
+        sendJson(response, 403, { error: "Only same-origin requests from this local session are accepted" });
         return;
       }
 
@@ -186,7 +203,7 @@ async function createApplication() {
         }
         const task = await store.createTask({ prompt, agentId });
         scheduleTask(task, provider, store, config);
-        sendJson(response, 202, { task: taskView(task) });
+        sendJson(response, 202, { task });
         return;
       }
 
@@ -223,6 +240,9 @@ async function createApplication() {
     }
   });
 
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
   return { server, config };
 }
 
