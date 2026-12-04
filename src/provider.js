@@ -20,6 +20,12 @@ export class OpenAICompatibleProvider {
       throw new Error("AI provider is not configured. Add NVIDIA_API_KEY to .env, or set AI_BASE_URL and AI_API_KEY for another OpenAI-compatible provider.");
     }
 
+    const requestBody = { model: this.config.aiModel, ...payload };
+    if (this.config.aiBaseUrl.includes("integrate.api.nvidia.com") &&
+        requestBody.chat_template_kwargs === undefined) {
+      requestBody.chat_template_kwargs = { enable_thinking: true };
+    }
+
     let response;
     try {
       const headers = { "content-type": "application/json" };
@@ -27,7 +33,7 @@ export class OpenAICompatibleProvider {
       response = await this.fetchImpl(this.endpoint(), {
         method: "POST",
         headers,
-        body: JSON.stringify({ model: this.config.aiModel, ...payload }),
+        body: JSON.stringify(requestBody),
         signal: AbortSignal.timeout(this.config.aiTimeoutMs)
       });
     } catch (error) {
