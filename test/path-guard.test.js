@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { resolveWorkspacePath, isInsidePath } from "../src/path-guard.js";
+import { isLoopbackHost } from "../src/config.js";
 
 async function workspace() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-path-test-"));
@@ -19,12 +20,14 @@ test("resolves an allowed relative file inside the workspace", async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
-test("rejects traversal, absolute paths, and sensitive files", async () => {
+test("rejects traversal, absolute paths, and sensitive files anywhere in the path", async () => {
   const root = await workspace();
   await assert.rejects(resolveWorkspacePath(root, "../outside.txt"), /traversal/);
   await assert.rejects(resolveWorkspacePath(root, "/etc/passwd"), /Absolute/);
-  await assert.rejects(resolveWorkspacePath(root, ".env"), /Sensitive/);
-  await assert.rejects(resolveWorkspacePath(root, ".git/config"), /excluded/);
+  await assert.rejects(resolveWorkspacePath(root, ".env"), /Sensitive|excluded/);
+  await assert.rejects(resolveWorkspacePath(root, "src/.env.local"), /Sensitive|excluded/);
+  await assert.rejects(resolveWorkspacePath(root, "secrets/private.txt"), /Sensitive|excluded/);
+  await assert.rejects(resolveWorkspacePath(root, ".git/config"), /Sensitive|excluded/);
   await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -40,4 +43,14 @@ test("rejects symlink traversal", async () => {
 test("checks path containment correctly", () => {
   assert.equal(isInsidePath("/work", "/work/src/index.js"), true);
   assert.equal(isInsidePath("/work", "/work-other/index.js"), false);
+});
+
+test("allows only loopback bind addresses in the unauthenticated configuration", () => {
+  assert.equal(isLoopbackHost("127.0.0.1"), true);
+  assert.equal(isLoopbackHost("localhost"), true);
+  assert.equal(isLoopbackHost("::1"), true);
+  assert.equal(isLoopbackHost("[::1]"), true);
+  assert.equal(isLoopbackHost("0.0.0.0"), false);
+  assert.equal(isLoopbackHost("192.168.1.10"), false);
+  assert.equal(isLoopbackHost("example.com"), false);
 });
