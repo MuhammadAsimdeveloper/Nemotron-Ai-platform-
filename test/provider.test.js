@@ -27,6 +27,27 @@ test("uses an OpenAI-compatible chat-completions endpoint and server-side bearer
   assert.equal(result.choices[0].message.content, "ready");
 });
 
+test("enables NVIDIA Nemotron reasoning and non-empty content mode by default", async () => {
+  let body;
+  const provider = new OpenAICompatibleProvider({
+    ...config,
+    aiBaseUrl: "https://integrate.api.nvidia.com/v1",
+    aiModel: "nvidia/nemotron-3-ultra-550b-a55b"
+  }, async (_url, options) => {
+    body = JSON.parse(options.body);
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ choices: [{ message: { role: "assistant", content: "ready" } }] })
+    };
+  });
+
+  await provider.chat({ messages: [{ role: "user", content: "ping" }] });
+  assert.deepEqual(body.chat_template_kwargs, {
+    enable_thinking: true,
+    force_nonempty_content: true
+  });
+});
+
 test("requires a key unless no-key mode is explicitly enabled", async () => {
   const provider = new OpenAICompatibleProvider({ ...config, aiApiKey: "", aiAllowNoKey: false });
   await assert.rejects(provider.chat({ messages: [] }), /not configured/);
