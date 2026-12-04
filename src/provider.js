@@ -21,9 +21,13 @@ export class OpenAICompatibleProvider {
     }
 
     const requestBody = { model: this.config.aiModel, ...payload };
-    if (this.config.aiBaseUrl.includes("integrate.api.nvidia.com") &&
-        requestBody.chat_template_kwargs === undefined) {
-      requestBody.chat_template_kwargs = { enable_thinking: true };
+    if (this.config.aiBaseUrl.includes("integrate.api.nvidia.com")) {
+      const templateOptions = requestBody.chat_template_kwargs || {};
+      requestBody.chat_template_kwargs = {
+        ...templateOptions,
+        enable_thinking: templateOptions.enable_thinking ?? true,
+        force_nonempty_content: templateOptions.force_nonempty_content ?? true
+      };
     }
 
     let response;
