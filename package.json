@@ -9,8 +9,10 @@
   },
   "scripts": {
     "start": "node src/server.js",
+    "start:windows": "powershell -ExecutionPolicy Bypass -File scripts/start.ps1",
+    "setup:windows": "powershell -ExecutionPolicy Bypass -File scripts/setup.ps1",
     "test": "node --test",
-    "check": "node --check src/server.js && node --check src/agent.js && node --check src/tools.js && node --check public/app.js"
+    "check": "node --check src/server.js && node --check src/config.js && node --check src/provider.js && node --check src/agents.js && node --check src/agent.js && node --check src/tools.js && node --check src/path-guard.js && node --check src/store.js && node --check src/approvals.js && node --check public/app.js"
   },
   "license": "MIT"
 }
