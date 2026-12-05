@@ -102,3 +102,26 @@ test("serializes simultaneous approve and reject decisions for one proposal", as
   await fs.rm(root, { recursive: true, force: true });
   await fs.rm(data, { recursive: true, force: true });
 });
+
+test("replaces an existing file atomically after its original hash is verified", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-replace-work-"));
+  const data = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-replace-data-"));
+  await fs.writeFile(path.join(root, "app.js"), "old content");
+  const store = new JsonStore(data);
+  await store.init();
+  const approval = await store.addApproval({
+    path: "app.js",
+    summary: "Replace module",
+    content: "new complete content",
+    originalHash: createHash("sha256").update("old content").digest("hex")
+  });
+
+  const result = await decideApproval(store, root, approval.id, "approve");
+  assert.equal(result.status, "approved");
+  assert.equal(await fs.readFile(path.join(root, "app.js"), "utf8"), "new complete content");
+  const leftovers = (await fs.readdir(root)).filter((name) => name.endsWith(".tmp"));
+  assert.deepEqual(leftovers, []);
+
+  await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(data, { recursive: true, force: true });
+});
