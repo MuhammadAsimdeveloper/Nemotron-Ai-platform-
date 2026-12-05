@@ -1,120 +1,119 @@
 # Nemotron AI Platform
 
-A local-first AI engineering workbench powered by NVIDIA Nemotron or any OpenAI-compatible inference endpoint.
+A local-first AI engineering workbench powered by NVIDIA Nemotron or another OpenAI-compatible inference endpoint.
 
-> **Free-first:** the app has no paid runtime dependencies. NVIDIA provides a hosted prototype endpoint where free access is available, but provider quotas, access, and limits can change. This is not an unlimited or guaranteed-free inference service.
+> **Free-first:** the application has no paid runtime dependencies and does not require a database, Docker, or a hosted backend. NVIDIA currently lists a free prototype endpoint for Nemotron 3 Ultra, but model access, quotas, and free availability are controlled by NVIDIA and can change. This is not unlimited free inference.
 
-## Included
+## What is included
 
 - Five specialist agents: Engineering Lead, Architect, Code Reviewer, QA Engineer, and Security Reviewer.
-- OpenAI-compatible inference adapter configured for NVIDIA NIM and Nemotron 3 Ultra by default.
-- Workspace tools for bounded file listing, safe reads, and source-text search.
-- Complete file replacement proposals with a human approval gate and stale-file hash check.
-- Local task history, approval queue, responsive browser dashboard, and JSON persistence.
-- No runtime npm dependencies, shell access, automatic commits, or secret exposure to the browser.
-- Built-in Node.js tests and GitHub Actions CI.
+- OpenAI-compatible provider adapter for NVIDIA NIM and local inference endpoints.
+- Bounded workspace file listing, safe reads, and source-text search.
+- Full file replacement proposals with explicit human approval and stale-file checks.
+- Local task history, sequential task queue, approval queue, and responsive dashboard.
+- Per-task model token and tool-call limits.
+- No runtime npm dependencies, shell access, automatic commits, or browser-visible provider secrets.
+- Node.js test suite and GitHub Actions CI workflow.
 
 ## Requirements
 
-- Node.js 20.11+ (Node.js 22 LTS recommended).
-- An NVIDIA API key for hosted Nemotron inference, or any OpenAI-compatible local/server endpoint.
-- No npm install step is needed.
+- Node.js 20.11 or newer (Node.js 22 LTS recommended).
+- A provider key for hosted inference, or a compatible local inference server.
+- No npm install step is required.
 
 ## Start on Windows
 
-Clone this repository, open PowerShell in its folder, then run:
+Open PowerShell in the cloned repository:
 
-```powershell
-npm run setup:windows
-npm start
-```
+    npm run setup:windows
+    notepad .env
+    npm start
 
-Or run the setup script directly:
+The setup script creates .env, workspace, and data folders, checks the Node version, runs syntax checks, and executes tests. Add your NVIDIA API key to .env before submitting agent tasks. Then open:
 
-```powershell
-Copy-Item .env.example .env
-notepad .env
-npm test
-npm start
-```
+    http://127.0.0.1:8787
 
-Open http://127.0.0.1:8787.
-
-The dashboard works without a provider key, but agent inference will remain unavailable until a provider is configured.
+The dashboard can load without a provider key, but AI tasks will not run until a provider is configured.
 
 ## Enable hosted Nemotron
 
 1. Create an API key at https://build.nvidia.com/.
-2. Copy .env.example to .env.
-3. Set NVIDIA_API_KEY in .env.
+2. Copy it into the NVIDIA_API_KEY value in .env.
+3. Keep the default NVIDIA endpoint and model unless your account or provider documentation specifies another value.
 4. Restart the server.
 
-The default model is nvidia/nemotron-3-ultra-550b-a55b and the default base URL is https://integrate.api.nvidia.com/v1. NVIDIA's hosted API uses the OpenAI-compatible POST /v1/chat/completions endpoint. The app enables Nemotron thinking mode by default.
+Default endpoint: https://integrate.api.nvidia.com/v1/chat/completions
 
-## Use a local model endpoint
+Default model: nvidia/nemotron-3-ultra-550b-a55b
 
-For example, to connect an Ollama OpenAI-compatible endpoint, put these values in .env:
+The provider uses NVIDIA's OpenAI-compatible chat-completions API. Medium-effort reasoning is enabled by default for a balanced coding workflow. Set AI_REASONING_EFFORT to none or high to change it.
 
-```dotenv
-AI_BASE_URL=http://127.0.0.1:11434/v1
-AI_API_KEY=ollama
-AI_MODEL=qwen2.5-coder:7b
-```
+## Use a local model
 
-Use a model that your machine can run. Nemotron 3 Ultra is a 550-billion-parameter-class model and is not suitable for self-hosting on an ordinary 16 GB laptop.
+For example, to connect an Ollama OpenAI-compatible endpoint, configure .env:
 
-## Connect a code repository as the agent workspace
+    AI_BASE_URL=http://127.0.0.1:11434/v1
+    AI_API_KEY=ollama
+    AI_MODEL=qwen2.5-coder:7b
 
-The agent works in the folder configured by WORKSPACE_DIR (default: ./workspace). Clone or copy the repository you want it to inspect into that folder. For example, from the platform root:
+Use a model already available in your local Ollama installation. Local inference has no API usage fee, but requires sufficient memory and compute. Nemotron 3 Ultra is a very large model and is not suitable for ordinary laptop hardware.
 
-```powershell
-git clone https://github.com/your-user/your-project.git workspace
-```
+## Connect a repository as the agent workspace
 
-If you prefer another path, set WORKSPACE_DIR in .env to that absolute or relative path, then restart the app. Keep the platform's own source repository separate from the code workspace you want the agents to modify.
+The agents inspect the folder set by WORKSPACE_DIR (default: ./workspace). Clone or copy the project you want inspected into that folder:
 
-The agents can list files, read bounded UTF-8 text files, search source text, and propose complete file replacements. Sensitive files, environment files, symlinks, and paths outside the workspace are blocked. Every write requires approval in the dashboard.
+    git clone https://github.com/your-user/your-project.git workspace
+
+Keep the platform's source repository separate from the project being inspected. The agents can list files, read bounded UTF-8 text files, search source text, and propose complete file replacements. Sensitive paths, environment files, symlinks, and paths outside the workspace are blocked.
+
+Every write requires approval in the dashboard. The platform does not run terminal commands, execute tests on your behalf, push commits, or auto-commit changes. After approving a file replacement, review and test it in your own development environment.
 
 ## Configuration
 
-See .env.example for settings.
+See .env.example for every available setting.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| HOST | 127.0.0.1 | Bind address; keep loopback for the unauthenticated local UI |
+| HOST | 127.0.0.1 | Local bind address; keep loopback without authentication |
 | PORT | 8787 | HTTP port |
-| WORKSPACE_DIR | ./workspace | Repository folder visible to agent tools |
+| WORKSPACE_DIR | ./workspace | Project folder available to agent tools |
 | DATA_DIR | ./data | Local task and approval store |
 | AI_BASE_URL | NVIDIA NIM | OpenAI-compatible API base URL |
-| AI_API_KEY | NVIDIA_API_KEY | Provider key override |
-| NVIDIA_API_KEY | empty | NVIDIA hosted API key |
+| NVIDIA_API_KEY | empty | Hosted NVIDIA API key |
+| AI_API_KEY | empty | Optional generic provider key; takes precedence |
 | AI_MODEL | Nemotron 3 Ultra | Model identifier |
 | AI_TIMEOUT_MS | 120000 | Provider request timeout |
-| AI_MAX_TOOL_ROUNDS | 4 | Maximum sequential tool-call rounds |
+| AI_REASONING_EFFORT | medium | none, medium, or high |
+| AI_MAX_TOKENS | 8192 | Maximum generated tokens per model request |
+| AI_MAX_TOOL_ROUNDS | 4 | Maximum model/tool turns per task |
+| AI_MAX_TOOL_CALLS | 12 | Maximum tool executions per task |
+| AI_ALLOW_NO_KEY | false | Enable only for local endpoints that do not require a key |
+
+Remote provider URLs must use HTTPS. Plain HTTP is permitted only for loopback endpoints such as local Ollama.
 
 ## API
 
 - GET /api/health — health and provider configuration status.
 - GET /api/config — safe client configuration; secrets are never returned.
 - GET /api/tasks — recent task history.
-- POST /api/tasks — create a task: { "prompt": "...", "agentId": "engineering-lead" }.
+- POST /api/tasks — create a task with prompt and agentId.
 - GET /api/tasks/:id — task detail.
 - GET /api/approvals — pending and historical approvals.
 - POST /api/approvals/:id/decision — approve or reject a proposal.
 
-## Safety model
+## Safety and deployment limits
 
-This is a local developer tool for one trusted user, not a hardened multi-user SaaS deployment. It binds to localhost by default, limits request size and rate, keeps provider credentials server-side, constrains file access to the configured workspace, and requires explicit approval before writing files. It deliberately does not expose a general shell, arbitrary command runner, Git push, or auto-commit tool.
+This is a local developer tool for one trusted user, not a multi-user SaaS deployment. It binds to loopback by default, constrains workspace file access, limits request size and task rate, keeps provider credentials server-side, and requires explicit approval before writing files.
 
-Do not expose it to the public internet without adding authentication, authorization, HTTPS, CSRF protection, durable database storage, and deployment-specific secret management. Treat repository contents and model output as untrusted input; review every change before accepting it.
+Do not expose it to the public internet or a LAN without authentication, authorization, HTTPS, CSRF protection, durable database storage, and deployment-specific secret management. Treat repository content and model output as untrusted input. Review every proposed change before applying it.
+
+Tasks are processed sequentially in the local process. The JSON store keeps recent tasks and approvals; tasks still queued or running when the server stops are marked interrupted on next startup and are not automatically repeated.
 
 ## Development
 
-```bash
-npm run check
-npm test
-npm start
-```
+    npm run check
+    npm test
+    npm start
 
 No build step or dependency installation is required.
 
