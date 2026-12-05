@@ -14,7 +14,7 @@ export class JsonStore {
   }
 
   async init() {
-    await fs.mkdir(this.directory, { recursive: true });
+    await fs.mkdir(this.directory, { recursive: true, mode: 0o700 });
     try {
       await fs.access(this.file);
     } catch {
@@ -36,9 +36,20 @@ export class JsonStore {
   }
 
   async save(state) {
-    const temporary = this.file + ".tmp";
-    await fs.writeFile(temporary, JSON.stringify(state, null, 2), { mode: 0o600 });
-    await fs.rename(temporary, this.file);
+    const temporary = this.file + "." + randomUUID() + ".tmp";
+    let handle;
+    try {
+      handle = await fs.open(temporary, "wx", 0o600);
+      await handle.writeFile(JSON.stringify(state, null, 2), "utf8");
+      await handle.sync();
+      await handle.close();
+      handle = null;
+      await fs.rename(temporary, this.file);
+    } catch (error) {
+      if (handle) await handle.close().catch(() => undefined);
+      await fs.rm(temporary, { force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   mutate(operation) {
