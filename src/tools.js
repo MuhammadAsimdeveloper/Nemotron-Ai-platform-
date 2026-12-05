@@ -1,7 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { resolveWorkspacePath } from "./path-guard.js";
+import { constants } from "node:fs";
+import { resolveWorkspacePath, isBlockedWorkspaceSegment } from "./path-guard.js";
 
 const IGNORED = new Set([".git", "node_modules", ".next", ".cache", "dist", "coverage"]);
 const MAX_READ_BYTES = 128 * 1024;
@@ -18,7 +19,7 @@ async function collectFiles(root, startDirectory = "", limit = 160) {
     const entries = await fs.readdir(directory, { withFileTypes: true });
     for (const entry of entries) {
       if (files.length >= limit) break;
-      if (entry.name.startsWith(".env") || IGNORED.has(entry.name.toLowerCase())) continue;
+      if (isBlockedWorkspaceSegment(entry.name) || IGNORED.has(entry.name.toLowerCase())) continue;
       if (entry.isSymbolicLink()) continue;
       const childRelative = relative ? relative + "/" + entry.name : entry.name;
       const absolute = path.join(directory, entry.name);
@@ -43,12 +44,17 @@ async function listFiles(root, args) {
 
 async function readFile(root, args) {
   const filePath = await resolveWorkspacePath(root, args.path);
-  const info = await fs.stat(filePath);
-  if (!info.isFile()) throw new Error("The requested path is not a file");
-  if (info.size > MAX_READ_BYTES) throw new Error("File exceeds the 128 KB inspection limit");
-  const content = await fs.readFile(filePath, "utf8");
-  if (content.includes("\0")) throw new Error("Binary files are not supported");
-  return { path: args.path, content: content.slice(0, 18000), truncated: content.length > 18000 };
+  const handle = await fs.open(filePath, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
+  try {
+    const info = await handle.stat();
+    if (!info.isFile()) throw new Error("The requested path is not a regular file");
+    if (info.size > MAX_READ_BYTES) throw new Error("File exceeds the 128 KB inspection limit");
+    const content = await handle.readFile("utf8");
+    if (content.includes("\0")) throw new Error("Binary files are not supported");
+    return { path: args.path, content: content.slice(0, 18000), truncated: content.length > 18000 };
+  } finally {
+    await handle.close();
+  }
 }
 
 async function searchFiles(root, args) {
@@ -60,9 +66,15 @@ async function searchFiles(root, args) {
     if (matches.length >= 40) break;
     try {
       const absolute = await resolveWorkspacePath(root, relative);
-      const info = await fs.stat(absolute);
-      if (info.size > MAX_READ_BYTES) continue;
-      const content = await fs.readFile(absolute, "utf8");
+      const handle = await fs.open(absolute, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
+      let content;
+      try {
+        const info = await handle.stat();
+        if (!info.isFile() || info.size > MAX_READ_BYTES) continue;
+        content = await handle.readFile("utf8");
+      } finally {
+        await handle.close();
+      }
       if (content.includes("\0")) continue;
       const lines = content.split(/\r?\n/);
       lines.forEach((line, index) => {
@@ -81,16 +93,23 @@ async function proposeFileChange(root, store, args, taskId) {
   if (typeof args.path !== "string" || typeof args.content !== "string") {
     throw new Error("A relative path and complete replacement content are required");
   }
+  if (args.content.includes("\0")) throw new Error("Binary file proposals are not supported");
   if (Buffer.byteLength(args.content, "utf8") > MAX_PROPOSAL_BYTES) {
     throw new Error("Proposed file content exceeds the 64 KB limit");
   }
   const target = await resolveWorkspacePath(root, args.path);
   let originalHash = null;
   try {
-    const info = await fs.stat(target);
-    if (!info.isFile()) throw new Error("Only regular files can be replaced");
-    const previous = await fs.readFile(target);
-    originalHash = createHash("sha256").update(previous).digest("hex");
+    const handle = await fs.open(target, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
+    try {
+      const info = await handle.stat();
+      if (!info.isFile()) throw new Error("Only regular files can be replaced");
+      if (info.size > MAX_READ_BYTES) throw new Error("Existing file exceeds the proposal inspection limit");
+      const previous = await handle.readFile();
+      originalHash = createHash("sha256").update(previous).digest("hex");
+    } finally {
+      await handle.close();
+    }
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
