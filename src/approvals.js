@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { resolveWorkspacePath } from "./path-guard.js";
 
-export async function decideApproval(store, workspaceRoot, id, decision) {
+async function decideApprovalLocked(store, workspaceRoot, id, decision) {
   const approval = await store.getApproval(id);
   if (!approval) throw Object.assign(new Error("Approval not found"), { statusCode: 404 });
   if (approval.status !== "pending") {
@@ -68,4 +68,15 @@ export async function decideApproval(store, workspaceRoot, id, decision) {
     });
     throw error;
   }
+}
+
+
+// Serialize review decisions so simultaneous approve/reject requests cannot disagree
+// about whether a file was applied.
+let approvalQueue = Promise.resolve();
+
+export function decideApproval(store, workspaceRoot, id, decision) {
+  const result = approvalQueue.then(() => decideApprovalLocked(store, workspaceRoot, id, decision));
+  approvalQueue = result.catch(() => undefined);
+  return result;
 }
