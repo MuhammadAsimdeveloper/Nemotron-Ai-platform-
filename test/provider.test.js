@@ -90,3 +90,20 @@ test("does not treat a lookalike hostname as NVIDIA NIM", async () => {
   await provider.chat({ messages: [{ role: "user", content: "ping" }] });
   assert.equal(body.chat_template_kwargs, undefined);
 });
+
+test("surfaces NVIDIA's structured detail field for API errors", async () => {
+  const provider = new OpenAICompatibleProvider(config, async () => ({
+    ok: false,
+    status: 429,
+    text: async () => JSON.stringify({ title: "Rate limited", detail: "Free endpoint request limit reached" })
+  }));
+  await assert.rejects(provider.chat({ messages: [{ role: "user", content: "hello" }] }), /Free endpoint request limit reached/);
+});
+
+test("rejects provider responses larger than the safety limit", async () => {
+  const provider = new OpenAICompatibleProvider(config, async () => ({
+    ok: true,
+    text: async () => "x".repeat(4 * 1024 * 1024 + 1)
+  }));
+  await assert.rejects(provider.chat({ messages: [{ role: "user", content: "hello" }] }), /4 MB safety limit/);
+});
