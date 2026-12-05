@@ -24,6 +24,7 @@ test("uses an OpenAI-compatible chat-completions endpoint and server-side bearer
   assert.equal(observed.url, "https://example.test/v1/chat/completions");
   assert.equal(observed.options.headers.authorization, "Bearer test-key");
   assert.equal(JSON.parse(observed.options.body).model, "test/model");
+  assert.equal(JSON.parse(observed.options.body).stream, false);
   assert.equal(result.choices[0].message.content, "ready");
 });
 
@@ -43,6 +44,8 @@ test("uses medium-effort thinking for the hosted Nemotron coding endpoint", asyn
   });
 
   await provider.chat({ messages: [{ role: "user", content: "ping" }] });
+  assert.equal(body.stream, false);
+  assert.equal(body.reasoning_effort, "medium");
   assert.deepEqual(body.chat_template_kwargs, {
     enable_thinking: true,
     force_nonempty_content: true,
@@ -65,6 +68,7 @@ test("can disable Nemotron thinking when a shorter response is preferred", async
   });
 
   await provider.chat({ messages: [{ role: "user", content: "ping" }] });
+  assert.equal(body.reasoning_effort, "none");
   assert.equal(body.chat_template_kwargs.enable_thinking, false);
   assert.equal(body.chat_template_kwargs.medium_effort, undefined);
 });
@@ -106,4 +110,32 @@ test("rejects provider responses larger than the safety limit", async () => {
     text: async () => "x".repeat(4 * 1024 * 1024 + 1)
   }));
   await assert.rejects(provider.chat({ messages: [{ role: "user", content: "hello" }] }), /4 MB safety limit/);
+});
+
+
+test("reports asynchronous 202 responses instead of parsing an empty body as JSON", async () => {
+  const provider = new OpenAICompatibleProvider(config, async () => ({
+    ok: true,
+    status: 202,
+    headers: new Headers({ "nvcf-reqid": "request-123" }),
+    text: async () => ""
+  }));
+  await assert.rejects(
+    provider.chat({ messages: [{ role: "user", content: "hello" }] }),
+    /HTTP 202.*request-123.*synchronously/
+  );
+});
+
+test("sends stream=false even if a caller attempts to enable streaming", async () => {
+  let body;
+  const provider = new OpenAICompatibleProvider(config, async (_url, options) => {
+    body = JSON.parse(options.body);
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ choices: [{ message: { role: "assistant", content: "ready" } }] })
+    };
+  });
+  await provider.chat({ messages: [{ role: "user", content: "hello" }], stream: true });
+  assert.equal(body.stream, false);
 });
