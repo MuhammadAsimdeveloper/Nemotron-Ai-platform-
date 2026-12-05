@@ -96,10 +96,18 @@ export function loadConfig() {
   });
 }
 
+export function isNvidiaEndpoint(baseUrl) {
+  try {
+    return new URL(baseUrl).hostname.toLowerCase() === "integrate.api.nvidia.com";
+  } catch {
+    return false;
+  }
+}
+
 export function publicConfig(config) {
   return {
     providerConfigured: Boolean(config.aiApiKey) || config.aiAllowNoKey,
-    providerName: config.aiBaseUrl.includes("integrate.api.nvidia.com") ? "NVIDIA NIM" : "OpenAI-compatible",
+    providerName: isNvidiaEndpoint(config.aiBaseUrl) ? "NVIDIA NIM" : "OpenAI-compatible",
     model: config.aiModel,
     reasoningEffort: config.aiReasoningEffort,
     workspaceRootName: path.basename(config.workspaceRoot)
