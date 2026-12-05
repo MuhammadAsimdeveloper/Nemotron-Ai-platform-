@@ -19,18 +19,26 @@ function isSensitiveName(name) {
     value === ".pypirc" ||
     value === ".git-credentials" ||
     value === ".gitconfig" ||
+    value === ".envrc" ||
+    value === ".netrc" ||
+    value === ".pgpass" ||
+    value === "authorized_keys" ||
+    value === "known_hosts" ||
     value === "credentials" ||
     value.startsWith("credential-") ||
     value.startsWith("credentials-") ||
     /^.*(?:^|[._-])secret(?:[._-]|$).*$/.test(value) ||
     value === "id_rsa" ||
+    value === "id_ecdsa" ||
     value === "id_ed25519" ||
+    value === "id_ed25519_sk" ||
+    value === "id_ed25519_sk_rk" ||
     value === "credentials.json" ||
     value === "secrets.json" ||
     value === "token.json" ||
     /^service-account.*\.json$/.test(value) ||
     /^firebase-adminsdk.*\.json$/.test(value) ||
-    [".pem", ".key", ".p8", ".p12", ".pfx", ".jks"].some((suffix) => value.endsWith(suffix));
+    [".pem", ".key", ".p8", ".p12", ".pfx", ".jks", ".keystore"].some((suffix) => value.endsWith(suffix));
 }
 
 export function isBlockedWorkspaceSegment(name) {
