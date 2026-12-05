@@ -96,7 +96,15 @@ export class OpenAICompatibleProvider {
       );
     }
 
-    const raw = await readLimitedResponse(response);
+    let raw;
+    try {
+      raw = await readLimitedResponse(response);
+    } catch (error) {
+      if (error.name === "TimeoutError" || error.name === "AbortError") {
+        throw new Error("AI provider request timed out while receiving the response. Increase AI_TIMEOUT_MS or retry with a smaller task.");
+      }
+      throw error;
+    }
     let data;
     try {
       data = raw ? JSON.parse(raw) : {};
