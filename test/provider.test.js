@@ -27,12 +27,13 @@ test("uses an OpenAI-compatible chat-completions endpoint and server-side bearer
   assert.equal(result.choices[0].message.content, "ready");
 });
 
-test("enables NVIDIA Nemotron reasoning and non-empty content mode by default", async () => {
+test("uses medium-effort thinking for the hosted Nemotron coding endpoint", async () => {
   let body;
   const provider = new OpenAICompatibleProvider({
     ...config,
     aiBaseUrl: "https://integrate.api.nvidia.com/v1",
-    aiModel: "nvidia/nemotron-3-ultra-550b-a55b"
+    aiModel: "nvidia/nemotron-3-ultra-550b-a55b",
+    aiReasoningEffort: "medium"
   }, async (_url, options) => {
     body = JSON.parse(options.body);
     return {
@@ -44,8 +45,28 @@ test("enables NVIDIA Nemotron reasoning and non-empty content mode by default", 
   await provider.chat({ messages: [{ role: "user", content: "ping" }] });
   assert.deepEqual(body.chat_template_kwargs, {
     enable_thinking: true,
-    force_nonempty_content: true
+    force_nonempty_content: true,
+    medium_effort: true
   });
+});
+
+test("can disable Nemotron thinking when a shorter response is preferred", async () => {
+  let body;
+  const provider = new OpenAICompatibleProvider({
+    ...config,
+    aiBaseUrl: "https://integrate.api.nvidia.com/v1",
+    aiReasoningEffort: "none"
+  }, async (_url, options) => {
+    body = JSON.parse(options.body);
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ choices: [{ message: { role: "assistant", content: "ready" } }] })
+    };
+  });
+
+  await provider.chat({ messages: [{ role: "user", content: "ping" }] });
+  assert.equal(body.chat_template_kwargs.enable_thinking, false);
+  assert.equal(body.chat_template_kwargs.medium_effort, undefined);
 });
 
 test("requires a key unless no-key mode is explicitly enabled", async () => {

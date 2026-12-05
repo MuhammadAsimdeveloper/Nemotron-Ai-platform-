@@ -22,11 +22,14 @@ export class OpenAICompatibleProvider {
 
     const requestBody = { model: this.config.aiModel, ...payload };
     if (this.config.aiBaseUrl.includes("integrate.api.nvidia.com")) {
-      const templateOptions = requestBody.chat_template_kwargs || {};
+      const effort = this.config.aiReasoningEffort || "medium";
+      const templateOptions = { ...(requestBody.chat_template_kwargs || {}) };
+      delete templateOptions.medium_effort;
       requestBody.chat_template_kwargs = {
         ...templateOptions,
-        enable_thinking: templateOptions.enable_thinking ?? true,
-        force_nonempty_content: templateOptions.force_nonempty_content ?? true
+        enable_thinking: effort !== "none",
+        force_nonempty_content: templateOptions.force_nonempty_content ?? true,
+        ...(effort === "medium" ? { medium_effort: true } : {})
       };
     }
 

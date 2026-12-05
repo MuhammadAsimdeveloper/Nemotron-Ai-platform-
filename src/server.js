@@ -15,6 +15,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 30;
 const rateBuckets = new Map();
+let taskQueue = Promise.resolve();
 
 function sendJson(response, status, payload) {
   response.writeHead(status, {
@@ -98,7 +99,7 @@ function allowRate(request) {
 }
 
 function scheduleTask(task, provider, store, config) {
-  setImmediate(async () => {
+  taskQueue = taskQueue.then(async () => {
     try {
       await store.updateTask(task.id, { status: "running" });
       const result = await runAgentTask({ task, provider, store, config });
@@ -109,11 +110,17 @@ function scheduleTask(task, provider, store, config) {
         error: null
       });
     } catch (error) {
-      await store.updateTask(task.id, {
-        status: "failed",
-        error: String(error.message || "Task failed").slice(0, 1000)
-      });
+      try {
+        await store.updateTask(task.id, {
+          status: "failed",
+          error: String(error.message || "Task failed").slice(0, 1000)
+        });
+      } catch (storeError) {
+        console.error("[task-store]", storeError);
+      }
     }
+  }).catch((error) => {
+    console.error("[task-queue]", error);
   });
 }
 
