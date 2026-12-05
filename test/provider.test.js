@@ -139,3 +139,27 @@ test("sends stream=false even if a caller attempts to enable streaming", async (
   await provider.chat({ messages: [{ role: "user", content: "hello" }], stream: true });
   assert.equal(body.stream, false);
 });
+
+
+test("normalizes response-body timeouts into an actionable provider error", async () => {
+  const provider = new OpenAICompatibleProvider(config, async () => ({
+    ok: true,
+    status: 200,
+    body: {
+      getReader() {
+        return {
+          async read() {
+            const error = new Error("aborted");
+            error.name = "AbortError";
+            throw error;
+          },
+          releaseLock() {}
+        };
+      }
+    }
+  }));
+  await assert.rejects(
+    provider.chat({ messages: [{ role: "user", content: "hello" }] }),
+    /timed out while receiving the response/
+  );
+});
