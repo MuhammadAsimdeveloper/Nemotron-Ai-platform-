@@ -3,7 +3,7 @@ import path from "node:path";
 
 const BLOCKED_SEGMENTS = new Set([
   ".git", "node_modules", ".ssh", ".aws", ".azure", ".config",
-  ".next", ".cache", ".npm", ".vscode-server", "secrets", "credentials"
+  ".next", ".cache", ".npm", ".vscode-server", ".docker", ".kube", ".terraform", ".gnupg", "secrets", "credentials"
 ]);
 const WINDOWS_RESERVED_NAMES = new Set([
   "CON", "PRN", "AUX", "NUL",
@@ -17,6 +17,12 @@ function isSensitiveName(name) {
     value.startsWith(".env.") ||
     value === ".npmrc" ||
     value === ".pypirc" ||
+    value === ".git-credentials" ||
+    value === ".gitconfig" ||
+    value === "credentials" ||
+    value.startsWith("credential-") ||
+    value.startsWith("credentials-") ||
+    /^.*(?:^|[._-])secret(?:[._-]|$).*$/.test(value) ||
     value === "id_rsa" ||
     value === "id_ed25519" ||
     value === "credentials.json" ||
