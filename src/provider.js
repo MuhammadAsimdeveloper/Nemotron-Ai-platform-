@@ -1,3 +1,5 @@
+import { isNvidiaEndpoint } from "./config.js";
+
 export class OpenAICompatibleProvider {
   constructor(config, fetchImpl = fetch) {
     this.config = config;
@@ -21,7 +23,7 @@ export class OpenAICompatibleProvider {
     }
 
     const requestBody = { model: this.config.aiModel, ...payload };
-    if (this.config.aiBaseUrl.includes("integrate.api.nvidia.com")) {
+    if (isNvidiaEndpoint(this.config.aiBaseUrl)) {
       const effort = this.config.aiReasoningEffort || "medium";
       const templateOptions = { ...(requestBody.chat_template_kwargs || {}) };
       delete templateOptions.medium_effort;
