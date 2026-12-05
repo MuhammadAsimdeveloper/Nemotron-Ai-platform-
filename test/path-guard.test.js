@@ -67,6 +67,11 @@ test("rejects Windows alternate data streams, reserved devices, and trailing dot
 test("blocks additional common credential files and agent config folders", async () => {
   const root = await workspace();
   await assert.rejects(resolveWorkspacePath(root, ".git-credentials"), /Sensitive or excluded/);
+  await assert.rejects(resolveWorkspacePath(root, ".envrc"), /Sensitive or excluded/);
+  await assert.rejects(resolveWorkspacePath(root, ".netrc"), /Sensitive or excluded/);
+  await assert.rejects(resolveWorkspacePath(root, ".pgpass"), /Sensitive or excluded/);
+  await assert.rejects(resolveWorkspacePath(root, "authorized_keys"), /Sensitive or excluded/);
+  await assert.rejects(resolveWorkspacePath(root, "id_ecdsa"), /Sensitive or excluded/);
   await assert.rejects(resolveWorkspacePath(root, "client_secret.json"), /Sensitive or excluded/);
   await assert.rejects(resolveWorkspacePath(root, ".docker/config.json"), /Sensitive or excluded/);
   await assert.rejects(resolveWorkspacePath(root, ".kube/config"), /Sensitive or excluded/);
