@@ -11,7 +11,7 @@ A local-first AI engineering workbench powered by NVIDIA Nemotron or another Ope
 - Bounded workspace file listing, safe reads, and source-text search.
 - Full file replacement proposals with explicit human approval and stale-file checks.
 - Local task history, sequential task queue, approval queue, and responsive dashboard.
-- Per-task model token and tool-call limits.
+- Configurable output-token limits per request and tool-call limits per task.
 - No runtime npm dependencies, shell access, automatic commits, or browser-visible provider secrets.
 - Node.js test suite and GitHub Actions CI workflow.
 
