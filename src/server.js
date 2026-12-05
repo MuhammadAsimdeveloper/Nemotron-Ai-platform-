@@ -33,7 +33,7 @@ function sendJson(response, status, payload) {
 }
 
 async function readJson(request) {
-  if (!String(request.headers["content-type"] || "").includes("application/json")) {
+  if (!/^application\/json(?:\s*;|$)/i.test(String(request.headers["content-type"] || ""))) {
     throw Object.assign(new Error("Content-Type must be application/json"), { statusCode: 415 });
   }
   const chunks = [];
