@@ -10,8 +10,8 @@ A local-first AI engineering workbench powered by NVIDIA Nemotron or another Ope
 - OpenAI-compatible provider adapter for NVIDIA NIM and local inference endpoints.
 - Bounded workspace file listing, safe reads, and source-text search.
 - Full file replacement proposals with explicit human approval and stale-file checks.
-- Local task history, sequential task queue, approval queue, and responsive dashboard.
-- Configurable output-token limits per request and tool-call limits per task.
+- Local task history, a sequential queue capped at four pending/running tasks, approval queue, and responsive dashboard.
+- Configurable output-token limits per request, per-task tool-call limits, and a 4 MB provider-response limit.
 - No runtime npm dependencies, shell access, automatic commits, or browser-visible provider secrets.
 - Node.js test suite and GitHub Actions CI workflow.
 
@@ -66,7 +66,7 @@ The agents inspect the folder set by WORKSPACE_DIR (default: ./workspace). Clone
 
 Keep the platform's source repository separate from the project being inspected. The agents can list files, read bounded UTF-8 text files, search source text, and propose complete file replacements. Sensitive paths, environment files, symlinks, and paths outside the workspace are blocked.
 
-Every write requires approval in the dashboard. The platform does not run terminal commands, execute tests on your behalf, push commits, or auto-commit changes. After approving a file replacement, review and test it in your own development environment.
+Every write requires approval in the dashboard. Approval decisions are serialized; existing files are replaced through a temporary sibling file and an atomic rename after re-checking the original hash. New files use exclusive creation. The platform does not run terminal commands, execute tests on your behalf, push commits, or auto-commit changes. After approving a file replacement, review and test it in your own development environment.
 
 ## Configuration
 
@@ -111,9 +111,11 @@ Tasks are processed sequentially in the local process. The JSON store keeps rece
 
 ## Development
 
-    npm.cmd run check
-    npm.cmd test
-    npm.cmd start
+    npm run check
+    npm test
+    npm start
+
+On Windows PowerShell, use `npm.cmd` in place of `npm` if the local execution policy blocks `npm.ps1`.
 
 No build step or dependency installation is required.
 
