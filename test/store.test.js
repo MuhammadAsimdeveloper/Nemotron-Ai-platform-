@@ -35,3 +35,16 @@ test("stores proposals and marks interrupted tasks after a restart", async () =>
 
   await fs.rm(directory, { recursive: true, force: true });
 });
+test("serializes concurrent local state mutations without losing tasks", async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-store-concurrent-"));
+  const store = new JsonStore(directory);
+  await store.init();
+  const tasks = await Promise.all(Array.from({ length: 30 }, (_, index) =>
+    store.createTask({ prompt: "Concurrent task " + index, agentId: "architect" })
+  ));
+  const saved = await store.listTasks();
+  assert.equal(tasks.length, 30);
+  assert.equal(saved.length, 30);
+  assert.equal(new Set(saved.map((task) => task.id)).size, 30);
+  await fs.rm(directory, { recursive: true, force: true });
+});
