@@ -74,3 +74,31 @@ test("approval rejects a symbolic-link destination instead of writing outside wo
   await fs.rm(data, { recursive: true, force: true });
   await fs.rm(outside, { recursive: true, force: true });
 });
+
+test("serializes simultaneous approve and reject decisions for one proposal", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-race-work-"));
+  const data = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-race-data-"));
+  const store = new JsonStore(data);
+  await store.init();
+  const approval = await store.addApproval({
+    path: "created.txt",
+    summary: "Create a file",
+    content: "proposal",
+    originalHash: null
+  });
+
+  const results = await Promise.allSettled([
+    decideApproval(store, root, approval.id, "approve"),
+    decideApproval(store, root, approval.id, "reject")
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected").length, 1);
+
+  const finalApproval = await store.getApproval(approval.id);
+  const exists = await fs.access(path.join(root, "created.txt")).then(() => true, () => false);
+  assert.equal(exists, finalApproval.status === "approved");
+  assert.ok(["approved", "rejected"].includes(finalApproval.status));
+
+  await fs.rm(root, { recursive: true, force: true });
+  await fs.rm(data, { recursive: true, force: true });
+});
