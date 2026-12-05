@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createToolExecutor } from "../src/tools.js";
+import { createToolExecutor, toolDefinitions } from "../src/tools.js";
 
 test("workspace listing excludes sensitive directories and credential files", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-tools-"));
@@ -50,4 +50,20 @@ test("file proposals reject binary content before creating an approval", async (
   assert.equal(created, false);
 
   await fs.rm(root, { recursive: true, force: true });
+});
+
+
+test("all provider tool definitions use valid closed object schemas", () => {
+  const definitions = toolDefinitions();
+  assert.equal(definitions.length, 4);
+  for (const definition of definitions) {
+    assert.equal(definition.type, "function");
+    assert.ok(definition.function.name);
+    const schema = definition.function.parameters;
+    assert.equal(schema.type, "object", definition.function.name + " parameters must be an object");
+    assert.equal(schema.additionalProperties, false, definition.function.name + " must reject unknown arguments");
+    for (const required of schema.required || []) {
+      assert.ok(Object.hasOwn(schema.properties, required), definition.function.name + " has an unknown required property");
+    }
+  }
 });
