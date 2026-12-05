@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateProviderBaseUrl } from "../src/config.js";
+import { validateProviderBaseUrl, validateNoKeyConfiguration } from "../src/config.js";
 
 test("accepts the hosted NVIDIA HTTPS endpoint", () => {
   assert.equal(
@@ -20,4 +20,19 @@ test("rejects credentials, query strings, fragments, and non-HTTP protocols", ()
   assert.throws(() => validateProviderBaseUrl("https://example.com/v1?key=secret"), /query/);
   assert.throws(() => validateProviderBaseUrl("https://example.com/v1#section"), /fragment/);
   assert.throws(() => validateProviderBaseUrl("ftp://example.com"), /HTTP/);
+});
+
+
+test("allows unauthenticated inference only on loopback endpoints", () => {
+  assert.doesNotThrow(() => validateNoKeyConfiguration("http://127.0.0.1:11434/v1", true));
+  assert.doesNotThrow(() => validateNoKeyConfiguration("https://localhost:11434/v1", true));
+  assert.doesNotThrow(() => validateNoKeyConfiguration("https://integrate.api.nvidia.com/v1", false));
+  assert.throws(
+    () => validateNoKeyConfiguration("https://integrate.api.nvidia.com/v1", true),
+    /only for loopback inference endpoints/
+  );
+  assert.throws(
+    () => validateNoKeyConfiguration("https://example.com/v1", true),
+    /Remote providers must use an API key/
+  );
 });
