@@ -40,6 +40,14 @@ export function isLoopbackHost(host) {
   return normalized === "127.0.0.1" || normalized === "localhost" || normalized === "::1";
 }
 
+export function validateNoKeyConfiguration(baseUrl, allowNoKey) {
+  if (!allowNoKey) return;
+  const hostname = new URL(baseUrl).hostname;
+  if (!isLoopbackHost(hostname)) {
+    throw new Error("AI_ALLOW_NO_KEY=true is permitted only for loopback inference endpoints. Remote providers must use an API key.");
+  }
+}
+
 export function validateProviderBaseUrl(value) {
   let parsed;
   try {
@@ -76,9 +84,7 @@ export function loadConfig() {
   );
   const aiApiKey = process.env.AI_API_KEY || process.env.NVIDIA_API_KEY || "";
   const aiAllowNoKey = process.env.AI_ALLOW_NO_KEY === "true";
-  if (aiAllowNoKey && !isLoopbackHost(new URL(aiBaseUrl).hostname)) {
-    throw new Error("AI_ALLOW_NO_KEY=true is permitted only for loopback inference endpoints. Remote providers must use an API key.");
-  }
+  validateNoKeyConfiguration(aiBaseUrl, aiAllowNoKey);
   const requestedEffort = String(process.env.AI_REASONING_EFFORT || "medium").toLowerCase();
 
   return Object.freeze({
