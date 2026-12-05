@@ -5,6 +5,11 @@ const BLOCKED_SEGMENTS = new Set([
   ".git", "node_modules", ".ssh", ".aws", ".azure", ".config",
   ".next", ".cache", ".npm", ".vscode-server", "secrets", "credentials"
 ]);
+const WINDOWS_RESERVED_NAMES = new Set([
+  "CON", "PRN", "AUX", "NUL",
+  ...Array.from({ length: 9 }, (_, index) => "COM" + (index + 1)),
+  ...Array.from({ length: 9 }, (_, index) => "LPT" + (index + 1))
+]);
 
 function isSensitiveName(name) {
   const value = name.toLowerCase();
@@ -14,7 +19,30 @@ function isSensitiveName(name) {
     value === ".pypirc" ||
     value === "id_rsa" ||
     value === "id_ed25519" ||
+    value === "credentials.json" ||
+    value === "secrets.json" ||
+    value === "token.json" ||
+    /^service-account.*\.json$/.test(value) ||
+    /^firebase-adminsdk.*\.json$/.test(value) ||
     [".pem", ".key", ".p12", ".pfx", ".jks"].some((suffix) => value.endsWith(suffix));
+}
+
+export function isBlockedWorkspaceSegment(name) {
+  const value = String(name || "").toLowerCase();
+  return BLOCKED_SEGMENTS.has(value) || isSensitiveName(value);
+}
+
+function validateSegment(segment) {
+  if (/[<>:"|?*\u0000-\u001f]/.test(segment)) {
+    throw new Error("Path contains characters that are unsafe or reserved on Windows");
+  }
+  if (/[. ]$/.test(segment)) {
+    throw new Error("Path segments cannot end with a dot or space");
+  }
+  const basename = segment.split(".")[0].toUpperCase();
+  if (WINDOWS_RESERVED_NAMES.has(basename)) {
+    throw new Error("Windows reserved device names are not allowed in workspace paths");
+  }
 }
 
 export function isInsidePath(root, target) {
@@ -36,8 +64,11 @@ export async function resolveWorkspacePath(root, input) {
   if (segments.some((part) => !part || part === "." || part === "..")) {
     throw new Error("Path traversal or empty path segments are not allowed");
   }
-  if (segments.some((part) => BLOCKED_SEGMENTS.has(part.toLowerCase()) || isSensitiveName(part))) {
-    throw new Error("Sensitive or excluded paths are not available to agent tools");
+  for (const segment of segments) {
+    validateSegment(segment);
+    if (isBlockedWorkspaceSegment(segment)) {
+      throw new Error("Sensitive or excluded paths are not available to agent tools");
+    }
   }
 
   const absoluteRoot = await fs.realpath(root);
