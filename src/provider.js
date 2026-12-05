@@ -1,5 +1,36 @@
 import { isNvidiaEndpoint } from "./config.js";
 
+const MAX_PROVIDER_RESPONSE_BYTES = 4 * 1024 * 1024;
+
+async function readLimitedResponse(response) {
+  if (!response.body?.getReader) {
+    const raw = await readLimitedResponse(response);
+    if (Buffer.byteLength(raw, "utf8") > MAX_PROVIDER_RESPONSE_BYTES) {
+      throw new Error("AI provider response exceeded the 4 MB safety limit");
+    }
+    return raw;
+  }
+
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_PROVIDER_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Error("AI provider response exceeded the 4 MB safety limit");
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, total).toString("utf8");
+}
+
 export class OpenAICompatibleProvider {
   constructor(config, fetchImpl = fetch) {
     this.config = config;
@@ -43,6 +74,7 @@ export class OpenAICompatibleProvider {
         method: "POST",
         headers,
         body: JSON.stringify(requestBody),
+        redirect: "error",
         signal: AbortSignal.timeout(this.config.aiTimeoutMs)
       });
     } catch (error) {
@@ -60,7 +92,7 @@ export class OpenAICompatibleProvider {
       data = { error: { message: raw.slice(0, 500) } };
     }
     if (!response.ok) {
-      const detail = data?.error?.message || data?.message || ("HTTP " + response.status);
+      const detail = data?.error?.message || data?.detail || data?.message || data?.title || ("HTTP " + response.status);
       throw new Error("AI provider error: " + String(detail).slice(0, 700));
     }
     if (!Array.isArray(data.choices) || !data.choices[0]?.message) {
