@@ -30,7 +30,7 @@ function isSensitiveName(name) {
     value === "token.json" ||
     /^service-account.*\.json$/.test(value) ||
     /^firebase-adminsdk.*\.json$/.test(value) ||
-    [".pem", ".key", ".p12", ".pfx", ".jks"].some((suffix) => value.endsWith(suffix));
+    [".pem", ".key", ".p8", ".p12", ".pfx", ".jks"].some((suffix) => value.endsWith(suffix));
 }
 
 export function isBlockedWorkspaceSegment(name) {
