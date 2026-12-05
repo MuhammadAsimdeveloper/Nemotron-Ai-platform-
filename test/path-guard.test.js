@@ -54,3 +54,12 @@ test("allows only loopback bind addresses in the unauthenticated configuration",
   assert.equal(isLoopbackHost("192.168.1.10"), false);
   assert.equal(isLoopbackHost("example.com"), false);
 });
+
+test("rejects Windows alternate data streams, reserved devices, and trailing dot names", async () => {
+  const root = await workspace();
+  await assert.rejects(resolveWorkspacePath(root, "notes.txt:secret"), /reserved on Windows/);
+  await assert.rejects(resolveWorkspacePath(root, "CON"), /reserved device names/);
+  await assert.rejects(resolveWorkspacePath(root, "file.txt."), /end with a dot or space/);
+  await assert.rejects(resolveWorkspacePath(root, "file.txt "), /end with a dot or space/);
+  await fs.rm(root, { recursive: true, force: true });
+});
