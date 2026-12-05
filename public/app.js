@@ -157,12 +157,12 @@ function renderStats() {
   $("#stat-completed").textContent = state.tasks.filter((task) => task.status === "completed").length;
   $("#stat-approvals").textContent = state.approvals.filter((item) => item.status === "pending").length;
   $("#approval-nav-count").textContent = state.approvals.filter((item) => item.status === "pending").length;
-  $("#stat-provider").textContent = state.config?.providerConfigured ? "Configured" : "Not configured";
+  $("#stat-provider").textContent = state.config?.providerConfigured ? "Key detected" : "Not configured";
   $("#stat-model").textContent = state.config?.providerConfigured
-    ? state.config.model
+    ? state.config.model + " · Key presence only"
     : "Add a key in .env to enable inference";
   $("#connection-dot").classList.toggle("green", Boolean(state.config?.providerConfigured));
-  $("#connection-label").textContent = state.config?.providerConfigured ? "Provider configured" : "Provider needs setup";
+  $("#connection-label").textContent = state.config?.providerConfigured ? "API key detected" : "Provider needs setup";
 }
 
 async function refresh() {
