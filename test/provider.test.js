@@ -73,3 +73,20 @@ test("requires a key unless no-key mode is explicitly enabled", async () => {
   const provider = new OpenAICompatibleProvider({ ...config, aiApiKey: "", aiAllowNoKey: false });
   await assert.rejects(provider.chat({ messages: [] }), /not configured/);
 });
+
+test("does not treat a lookalike hostname as NVIDIA NIM", async () => {
+  let body;
+  const provider = new OpenAICompatibleProvider({
+    ...config,
+    aiBaseUrl: "https://integrate.api.nvidia.com.attacker.example/v1"
+  }, async (_url, options) => {
+    body = JSON.parse(options.body);
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ choices: [{ message: { role: "assistant", content: "ready" } }] })
+    };
+  });
+
+  await provider.chat({ messages: [{ role: "user", content: "ping" }] });
+  assert.equal(body.chat_template_kwargs, undefined);
+});
