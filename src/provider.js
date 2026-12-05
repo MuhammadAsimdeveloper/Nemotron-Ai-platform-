@@ -53,11 +53,14 @@ export class OpenAICompatibleProvider {
       throw new Error("AI provider is not configured. Add NVIDIA_API_KEY to .env, or set AI_BASE_URL and AI_API_KEY for another OpenAI-compatible provider.");
     }
 
-    const requestBody = { model: this.config.aiModel, ...payload };
+    // This client consumes one complete JSON document; explicitly disable the
+    // NVIDIA endpoint's streaming-by-default behavior.
+    const requestBody = { model: this.config.aiModel, ...payload, stream: false };
     if (isNvidiaEndpoint(this.config.aiBaseUrl)) {
       const effort = this.config.aiReasoningEffort || "medium";
       const templateOptions = { ...(requestBody.chat_template_kwargs || {}) };
       delete templateOptions.medium_effort;
+      requestBody.reasoning_effort = effort;
       requestBody.chat_template_kwargs = {
         ...templateOptions,
         enable_thinking: effort !== "none",
@@ -82,6 +85,15 @@ export class OpenAICompatibleProvider {
         throw new Error("AI provider request timed out. Increase AI_TIMEOUT_MS or retry with a smaller task.");
       }
       throw new Error("Could not reach the AI provider: " + error.message);
+    }
+
+    if (response.status === 202) {
+      const requestId = response.headers?.get?.("nvcf-reqid") || response.headers?.get?.("request-id");
+      throw new Error(
+        "NVIDIA accepted this request asynchronously (HTTP 202)" +
+        (requestId ? " with request ID " + requestId : "") +
+        ". This client currently supports completed JSON responses only; retry with a smaller task or a provider endpoint that completes synchronously."
+      );
     }
 
     const raw = await readLimitedResponse(response);
