@@ -84,7 +84,7 @@ See .env.example for every available setting.
 | AI_MODEL | Nemotron 3 Ultra | Model identifier |
 | AI_TIMEOUT_MS | 120000 | Provider request timeout |
 | AI_REASONING_EFFORT | medium | none, medium, or high |
-| AI_MAX_TOKENS | 8192 | Maximum generated tokens per model request |
+| AI_MAX_TOKENS | 8192 | Maximum generated tokens per model request; not a guaranteed monetary spend cap |
 | AI_MAX_TOOL_ROUNDS | 4 | Maximum model/tool turns per task |
 | AI_MAX_TOOL_CALLS | 12 | Maximum tool executions per task |
 | AI_ALLOW_NO_KEY | false | Enable only for local endpoints that do not require a key |
