@@ -25,9 +25,9 @@ A local-first AI engineering workbench powered by NVIDIA Nemotron or another Ope
 
 Open PowerShell in the cloned repository:
 
-    npm run setup:windows
+    npm.cmd run setup:windows
     notepad .env
-    npm start
+    npm.cmd start
 
 The setup script creates .env, workspace, and data folders, checks the Node version, runs syntax checks, and executes tests. Add your NVIDIA API key to .env before submitting agent tasks. Then open:
 
@@ -111,9 +111,9 @@ Tasks are processed sequentially in the local process. The JSON store keeps rece
 
 ## Development
 
-    npm run check
-    npm test
-    npm start
+    npm.cmd run check
+    npm.cmd test
+    npm.cmd start
 
 No build step or dependency installation is required.
 
