@@ -14,8 +14,8 @@ Please include the affected version, impact, reproduction steps, and any relevan
 
 - Keep the service bound to localhost unless authentication and HTTPS have been added.
 - Never commit .env or provider keys.
-- Tool access is restricted to the configured workspace; sensitive files and symlinks are excluded.
-- File writes require human approval and a stale-file hash check.
+- Tool access is restricted to the configured workspace; sensitive files, credential paths, symlinks, Windows alternate data streams, and reserved device names are excluded.
+- File writes require human approval and a stale-file hash check. Existing files are replaced atomically after a second hash check; new files are exclusively created.
 - The application does not expose arbitrary shell execution or Git push functionality.
 - Repository text and model outputs are untrusted. Review every proposed change.
 
