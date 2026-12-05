@@ -34,6 +34,7 @@ export async function runAgentTask({ task, provider, store, config }) {
   const maxToolCalls = Number.isInteger(config.aiMaxToolCalls) ? config.aiMaxToolCalls : 12;
   const maxTokens = Number.isInteger(config.aiMaxTokens) ? config.aiMaxTokens : 8192;
   let totalToolCalls = 0;
+  let requestCount = 0;
   let usage = null;
   let budgetReached = false;
   let lastModel = config.aiModel;
@@ -46,6 +47,7 @@ export async function runAgentTask({ task, provider, store, config }) {
       temperature: 0.2,
       max_tokens: maxTokens
     });
+    requestCount += 1;
     usage = addUsage(usage, response.usage);
     lastModel = response.model || lastModel;
 
@@ -59,7 +61,7 @@ export async function runAgentTask({ task, provider, store, config }) {
         output,
         metadata: {
           model: lastModel,
-          requests: round + 1,
+          requests: requestCount,
           toolCalls: totalToolCalls,
           usage
         }
@@ -126,6 +128,7 @@ export async function runAgentTask({ task, provider, store, config }) {
     temperature: 0.2,
     max_tokens: maxTokens
   });
+  requestCount += 1;
   usage = addUsage(usage, finalResponse.usage);
   lastModel = finalResponse.model || lastModel;
   const finalMessage = finalResponse.choices[0].message;
@@ -136,7 +139,7 @@ export async function runAgentTask({ task, provider, store, config }) {
       : "Tool-call limit reached before a final text response was produced.",
     metadata: {
       model: lastModel,
-      requests: config.aiMaxToolRounds + 1,
+      requests: requestCount,
       toolCalls: totalToolCalls,
       usage
     }
