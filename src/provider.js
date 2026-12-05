@@ -4,7 +4,7 @@ const MAX_PROVIDER_RESPONSE_BYTES = 4 * 1024 * 1024;
 
 async function readLimitedResponse(response) {
   if (!response.body?.getReader) {
-    const raw = await readLimitedResponse(response);
+    const raw = await response.text();
     if (Buffer.byteLength(raw, "utf8") > MAX_PROVIDER_RESPONSE_BYTES) {
       throw new Error("AI provider response exceeded the 4 MB safety limit");
     }
@@ -84,7 +84,7 @@ export class OpenAICompatibleProvider {
       throw new Error("Could not reach the AI provider: " + error.message);
     }
 
-    const raw = await response.text();
+    const raw = await readLimitedResponse(response);
     let data;
     try {
       data = raw ? JSON.parse(raw) : {};
