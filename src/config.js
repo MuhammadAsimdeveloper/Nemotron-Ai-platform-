@@ -75,6 +75,10 @@ export function loadConfig() {
     process.env.AI_BASE_URL || "https://integrate.api.nvidia.com/v1"
   );
   const aiApiKey = process.env.AI_API_KEY || process.env.NVIDIA_API_KEY || "";
+  const aiAllowNoKey = process.env.AI_ALLOW_NO_KEY === "true";
+  if (aiAllowNoKey && !isLoopbackHost(new URL(aiBaseUrl).hostname)) {
+    throw new Error("AI_ALLOW_NO_KEY=true is permitted only for loopback inference endpoints. Remote providers must use an API key.");
+  }
   const requestedEffort = String(process.env.AI_REASONING_EFFORT || "medium").toLowerCase();
 
   return Object.freeze({
@@ -92,7 +96,7 @@ export function loadConfig() {
     aiReasoningEffort: ["none", "medium", "high"].includes(requestedEffort)
       ? requestedEffort
       : "medium",
-    aiAllowNoKey: process.env.AI_ALLOW_NO_KEY === "true"
+    aiAllowNoKey
   });
 }
 
