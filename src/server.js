@@ -14,15 +14,20 @@ const PUBLIC = path.resolve(ROOT, "../public");
 const MAX_BODY_BYTES = 64 * 1024;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 30;
+const MAX_PENDING_TASKS = 4;
 const rateBuckets = new Map();
 let taskQueue = Promise.resolve();
+let pendingTaskCount = 0;
 
 function sendJson(response, status, payload) {
   response.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
-    "referrer-policy": "no-referrer"
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-resource-policy": "same-origin"
   });
   response.end(JSON.stringify(payload));
 }
@@ -73,7 +78,7 @@ function isSameOrigin(request, config) {
     const parsed = new URL(origin);
     const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     const port = parsed.port ? Number(parsed.port) : (parsed.protocol === "https:" ? 443 : 80);
-    return ["http:", "https:"].includes(parsed.protocol) &&
+    return parsed.protocol === "http:" &&
       ["localhost", "127.0.0.1", "::1"].includes(hostname) &&
       hostname === requestHost.hostname && port === requestHost.port;
   } catch {
@@ -105,7 +110,7 @@ function scheduleTask(task, provider, store, config) {
       const result = await runAgentTask({ task, provider, store, config });
       await store.updateTask(task.id, {
         status: "completed",
-        output: result.output,
+        output: String(result.output || "").slice(0, 60_000),
         metadata: result.metadata,
         error: null
       });
@@ -118,6 +123,8 @@ function scheduleTask(task, provider, store, config) {
       } catch (storeError) {
         console.error("[task-store]", storeError);
       }
+    } finally {
+      pendingTaskCount = Math.max(0, pendingTaskCount - 1);
     }
   }).catch((error) => {
     console.error("[task-queue]", error);
@@ -136,7 +143,10 @@ async function serveStatic(response, fileName, contentType) {
     "cache-control": "no-cache",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
-    "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+    "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "x-frame-options": "DENY",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-resource-policy": "same-origin"
   });
   response.end(body);
 }
@@ -177,6 +187,7 @@ async function createApplication() {
         sendJson(response, 200, {
           status: "ok",
           providerConfigured: provider.isConfigured(),
+          pendingTasks: pendingTaskCount,
           time: new Date().toISOString()
         });
         return;
@@ -208,9 +219,30 @@ async function createApplication() {
           sendJson(response, 400, { error: "Select a valid agent." });
           return;
         }
-        const task = await store.createTask({ prompt, agentId });
+        if (!provider.isConfigured()) {
+          sendJson(response, 503, {
+            error: "AI provider is not configured. Add NVIDIA_API_KEY to .env or configure a local OpenAI-compatible endpoint, then restart the server."
+          });
+          return;
+        }
+        if (pendingTaskCount >= MAX_PENDING_TASKS) {
+          sendJson(response, 429, {
+            error: "The local agent queue is full. Wait for an existing task to finish before submitting another."
+          });
+          return;
+        }
+
+        // Reserve a queue slot before the first await so concurrent requests cannot overfill it.
+        pendingTaskCount += 1;
+        let task;
+        try {
+          task = await store.createTask({ prompt, agentId });
+        } catch (error) {
+          pendingTaskCount = Math.max(0, pendingTaskCount - 1);
+          throw error;
+        }
         scheduleTask(task, provider, store, config);
-        sendJson(response, 202, { task });
+        sendJson(response, 202, { task, queueLimit: MAX_PENDING_TASKS });
         return;
       }
 
