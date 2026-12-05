@@ -35,7 +35,7 @@ test("rejects symlink traversal", async () => {
   const root = await workspace();
   const outside = await fs.mkdtemp(path.join(os.tmpdir(), "nemotron-outside-"));
   await fs.symlink(outside, path.join(root, "linked"), "dir");
-  await assert.rejects(resolveWorkspacePath(root, "linked/secret.txt"), /Symbolic links/);
+  await assert.rejects(resolveWorkspacePath(root, "linked/notes.txt"), /Symbolic links/);
   await fs.rm(root, { recursive: true, force: true });
   await fs.rm(outside, { recursive: true, force: true });
 });
