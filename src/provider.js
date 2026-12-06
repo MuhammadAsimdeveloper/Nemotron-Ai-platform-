@@ -75,7 +75,10 @@ export class OpenAICompatibleProvider {
     try {
       const headers = { "content-type": "application/json" };
       if (this.config.aiApiKey) headers.authorization = "Bearer " + this.config.aiApiKey;
-      if (isOpenRouterEndpoint(this.config.aiBaseUrl)) headers["x-title"] = "Nemotron AI Platform";
+      if (isOpenRouterEndpoint(this.config.aiBaseUrl)) {
+        headers["http-referer"] = "http://localhost:8787";
+        headers["x-title"] = "Nemotron AI Platform";
+      }
       response = await this.fetchImpl(this.endpoint(), {
         method: "POST",
         headers,
