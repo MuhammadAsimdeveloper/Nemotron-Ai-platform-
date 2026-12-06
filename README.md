@@ -29,7 +29,7 @@ Open PowerShell in the cloned repository:
     notepad .env
     npm.cmd start
 
-The setup script creates .env, workspace, and data folders, checks the Node version, runs syntax checks, and executes tests. Add your OpenRouter key to .env before submitting agent tasks. Then open:
+The setup script creates .env from openrouter.env.example (the dedicated OpenRouter template), plus workspace and data folders; it checks the Node version, runs syntax checks, and executes tests. Replace PASTE_YOUR_OPENROUTER_API_KEY_HERE in .env with your key before submitting agent tasks. The generated .env is ignored by Git and must never be committed. Then open:
 
     http://127.0.0.1:8787
 
@@ -41,8 +41,8 @@ The dashboard can load without a provider key, but AI tasks will not run until a
 
 1. Create an account at https://openrouter.ai/.
 2. Create an API key at https://openrouter.ai/settings/keys.
-3. Paste it into the OPENROUTER_API_KEY value in .env.
-4. Keep the default endpoint and model shown in .env.example.
+3. Run npm.cmd run setup:windows, which creates your local .env from openrouter.env.example.
+4. Paste your key into OPENROUTER_API_KEY in .env. Keep the default endpoint and model already filled in.
 5. Restart the server, then select **Test API connection** in the dashboard.
 
 Default endpoint: https://openrouter.ai/api/v1/chat/completions
