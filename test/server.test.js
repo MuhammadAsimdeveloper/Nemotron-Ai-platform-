@@ -50,7 +50,8 @@ test("local HTTP server exposes health, applies origin checks, and blocks unconf
       WORKSPACE_DIR: workspace,
       DATA_DIR: data,
       AI_API_KEY: "",
-      NVIDIA_API_KEY: "",\n      OPENROUTER_API_KEY: "",
+      NVIDIA_API_KEY: "",
+      OPENROUTER_API_KEY: "",
       AI_ALLOW_NO_KEY: "false"
     },
     stdio: ["ignore", "pipe", "pipe"]
@@ -178,7 +179,8 @@ test("provider preflight verifies function calling against a configured compatib
       DATA_DIR: data,
       AI_BASE_URL: `http://127.0.0.1:${providerPort}/v1`,
       AI_API_KEY: "test-provider-key",
-      NVIDIA_API_KEY: "",\n      OPENROUTER_API_KEY: "",
+      NVIDIA_API_KEY: "",
+      OPENROUTER_API_KEY: "",
       AI_MODEL: "mock/nemotron",
       AI_TIMEOUT_MS: "5000"
     },
