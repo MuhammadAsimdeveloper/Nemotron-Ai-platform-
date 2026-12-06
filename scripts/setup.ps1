@@ -26,7 +26,7 @@ if (-not $npmCommand) {
 
 if (-not (Test-Path ".env")) {
   Copy-Item ".env.example" ".env"
-  Write-Host "Created .env from .env.example. Add your NVIDIA_API_KEY to enable hosted inference." -ForegroundColor Yellow
+  Write-Host "Created .env from .env.example. Add your OPENROUTER_API_KEY to enable hosted inference." -ForegroundColor Yellow
 }
 if (-not (Test-Path "workspace")) {
   New-Item -ItemType Directory -Path "workspace" | Out-Null
