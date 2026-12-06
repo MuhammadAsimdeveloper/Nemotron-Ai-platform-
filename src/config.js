@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+const OPENROUTER_DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
+const NVIDIA_DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
+
 function loadDotEnv() {
   const file = path.resolve(process.cwd(), ".env");
   let content;
@@ -79,10 +84,16 @@ export function loadConfig() {
     throw new Error("This unauthenticated local build must bind only to localhost, 127.0.0.1, or ::1. Add authentication before enabling network access.");
   }
 
-  const aiBaseUrl = validateProviderBaseUrl(
-    process.env.AI_BASE_URL || "https://integrate.api.nvidia.com/v1"
-  );
-  const aiApiKey = process.env.AI_API_KEY || process.env.NVIDIA_API_KEY || "";
+  const openRouterApiKey = process.env.OPENROUTER_API_KEY || "";
+  const nvidiaApiKey = process.env.NVIDIA_API_KEY || "";
+  const providerSettings = resolveProviderSettings({
+    baseUrl: process.env.AI_BASE_URL,
+    model: process.env.AI_MODEL,
+    openRouterApiKey,
+    nvidiaApiKey
+  });
+  const aiBaseUrl = validateProviderBaseUrl(providerSettings.baseUrl);
+  const aiApiKey = process.env.AI_API_KEY || openRouterApiKey || nvidiaApiKey;
   const aiAllowNoKey = process.env.AI_ALLOW_NO_KEY === "true";
   validateNoKeyConfiguration(aiBaseUrl, aiAllowNoKey);
   const requestedEffort = String(process.env.AI_REASONING_EFFORT || "medium").toLowerCase();
@@ -94,7 +105,7 @@ export function loadConfig() {
     dataDir: path.resolve(process.cwd(), process.env.DATA_DIR || "./data"),
     aiBaseUrl,
     aiApiKey,
-    aiModel: process.env.AI_MODEL || "nvidia/nemotron-3-ultra-550b-a55b",
+    aiModel: providerSettings.model,
     aiTimeoutMs: positiveInteger(process.env.AI_TIMEOUT_MS, 120000, 1000, 600000),
     aiMaxToolRounds: positiveInteger(process.env.AI_MAX_TOOL_ROUNDS, 4, 1, 8),
     aiMaxToolCalls: positiveInteger(process.env.AI_MAX_TOOL_CALLS, 12, 1, 32),
@@ -114,10 +125,54 @@ export function isNvidiaEndpoint(baseUrl) {
   }
 }
 
+export function isOpenRouterEndpoint(baseUrl) {
+  try {
+    return new URL(baseUrl).hostname.toLowerCase() === "openrouter.ai";
+  } catch {
+    return false;
+  }
+}
+
+export function resolveProviderSettings({
+  baseUrl,
+  model,
+  openRouterApiKey = "",
+  nvidiaApiKey = ""
+} = {}) {
+  const configuredBaseUrl = String(baseUrl || "").trim().replace(/\\/+$/, "");
+  const configuredModel = String(model || "").trim();
+  const legacyNvidiaDefaults = !configuredBaseUrl || configuredBaseUrl === NVIDIA_BASE_URL;
+  const autoSelectOpenRouter = Boolean(openRouterApiKey) && legacyNvidiaDefaults;
+
+  const resolvedBaseUrl = autoSelectOpenRouter
+    ? OPENROUTER_BASE_URL
+    : configuredBaseUrl || (
+      openRouterApiKey || !nvidiaApiKey
+        ? OPENROUTER_BASE_URL
+        : NVIDIA_BASE_URL
+    );
+
+  const resolvedModel = autoSelectOpenRouter &&
+    (!configuredModel || configuredModel === NVIDIA_DEFAULT_MODEL)
+    ? OPENROUTER_DEFAULT_MODEL
+    : configuredModel || (
+      isOpenRouterEndpoint(resolvedBaseUrl)
+        ? OPENROUTER_DEFAULT_MODEL
+        : NVIDIA_DEFAULT_MODEL
+    );
+
+  return { baseUrl: resolvedBaseUrl, model: resolvedModel };
+}
+
 export function publicConfig(config) {
+  const providerName = isOpenRouterEndpoint(config.aiBaseUrl)
+    ? "OpenRouter"
+    : isNvidiaEndpoint(config.aiBaseUrl)
+      ? "NVIDIA NIM"
+      : "OpenAI-compatible";
   return {
     providerConfigured: Boolean(config.aiApiKey) || config.aiAllowNoKey,
-    providerName: isNvidiaEndpoint(config.aiBaseUrl) ? "NVIDIA NIM" : "OpenAI-compatible",
+    providerName,
     model: config.aiModel,
     reasoningEffort: config.aiReasoningEffort,
     workspaceRootName: path.basename(config.workspaceRoot)
