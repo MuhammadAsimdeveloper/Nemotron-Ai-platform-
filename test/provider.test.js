@@ -51,6 +51,7 @@ test("uses OpenRouter authentication, reasoning, and model-compatible request me
   assert.equal(observed.url, "https://openrouter.ai/api/v1/chat/completions");
   assert.equal(observed.options.headers.authorization, "Bearer sk-or-test");
   assert.equal(observed.options.headers["x-title"], "Nemotron AI Platform");
+  assert.equal(observed.options.headers["http-referer"], "http://localhost:8787");
   assert.equal(observed.body.model, "nvidia/nemotron-3-ultra-550b-a55b:free");
   assert.equal(observed.body.stream, false);
   assert.equal(observed.body.reasoning_effort, "medium");
