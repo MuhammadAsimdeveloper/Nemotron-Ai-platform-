@@ -139,7 +139,7 @@ export function resolveProviderSettings({
   openRouterApiKey = "",
   nvidiaApiKey = ""
 } = {}) {
-  const configuredBaseUrl = String(baseUrl || "").trim().replace(/\\/+$/, "");
+  const configuredBaseUrl = String(baseUrl || "").trim().replace(/\/+$/, "");
   const configuredModel = String(model || "").trim();
   const legacyNvidiaDefaults = !configuredBaseUrl || configuredBaseUrl === NVIDIA_BASE_URL;
   const autoSelectOpenRouter = Boolean(openRouterApiKey) && legacyNvidiaDefaults;
