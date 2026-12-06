@@ -72,6 +72,17 @@ test("local HTTP server exposes health, applies origin checks, and blocks unconf
     assert.equal(health.providerConfigured, false);
     assert.equal(health.pendingTasks, 0);
 
+    const providerCheck = await fetch(baseUrl + "/api/provider/test", {
+      method: "POST",
+      headers: {
+        origin: baseUrl,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({})
+    });
+    assert.equal(providerCheck.status, 503);
+    assert.match((await providerCheck.json()).error, /AI provider is not configured/);
+
     const crossOrigin = await fetch(baseUrl + "/api/health", {
       headers: { origin: "http://attacker.example" }
     });
