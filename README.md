@@ -97,6 +97,7 @@ Remote provider URLs must use HTTPS. Plain HTTP is permitted only for loopback e
 
 - GET /api/health — health and provider configuration status.
 - GET /api/config — safe client configuration; secrets are never returned.
+- POST /api/provider/test — verifies a live response and function calling without exposing the provider key.
 - GET /api/tasks — recent task history.
 - POST /api/tasks — create a task with prompt and agentId.
 - GET /api/tasks/:id — task detail.
