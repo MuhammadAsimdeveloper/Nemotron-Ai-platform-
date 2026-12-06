@@ -33,6 +33,8 @@ The setup script creates .env, workspace, and data folders, checks the Node vers
 
     http://127.0.0.1:8787
 
+After adding the key and restarting the server, open the dashboard and select **Test API connection** on the AI Provider card. The check makes a small live request and verifies that the model can return a function call—the capability used by the agent tools. A detected key alone does not prove that the key, model access, quota, or tool calling is valid.
+
 The dashboard can load without a provider key, but AI tasks will not run until a provider is configured.
 
 ## Enable hosted Nemotron
