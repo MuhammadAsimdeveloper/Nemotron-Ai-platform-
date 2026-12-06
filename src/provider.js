@@ -67,8 +67,7 @@ export class OpenAICompatibleProvider {
         force_nonempty_content: templateOptions.force_nonempty_content ?? true,
         ...(effort === "medium" ? { medium_effort: true } : {})
       };
-    }
- else if (isOpenRouterEndpoint(this.config.aiBaseUrl)) {
+    } else if (isOpenRouterEndpoint(this.config.aiBaseUrl)) {
       requestBody.reasoning_effort = this.config.aiReasoningEffort || "medium";
     }
 
