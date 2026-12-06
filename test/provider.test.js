@@ -28,6 +28,35 @@ test("uses an OpenAI-compatible chat-completions endpoint and server-side bearer
   assert.equal(result.choices[0].message.content, "ready");
 });
 
+test("uses OpenRouter authentication, reasoning, and model-compatible request metadata", async () => {
+  let observed;
+  const provider = new OpenAICompatibleProvider({
+    ...config,
+    aiBaseUrl: "https://openrouter.ai/api/v1",
+    aiApiKey: "sk-or-test",
+    aiModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    aiReasoningEffort: "medium"
+  }, async (url, options) => {
+    observed = { url, options, body: JSON.parse(options.body) };
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        choices: [{ message: { role: "assistant", content: "ready" } }]
+      })
+    };
+  });
+
+  await provider.chat({ messages: [{ role: "user", content: "ping" }] });
+  assert.equal(observed.url, "https://openrouter.ai/api/v1/chat/completions");
+  assert.equal(observed.options.headers.authorization, "Bearer sk-or-test");
+  assert.equal(observed.options.headers["x-title"], "Nemotron AI Platform");
+  assert.equal(observed.body.model, "nvidia/nemotron-3-ultra-550b-a55b:free");
+  assert.equal(observed.body.stream, false);
+  assert.equal(observed.body.reasoning_effort, "medium");
+  assert.equal(observed.body.chat_template_kwargs, undefined);
+});
+
 test("uses medium-effort thinking for the hosted Nemotron coding endpoint", async () => {
   let body;
   const provider = new OpenAICompatibleProvider({
