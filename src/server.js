@@ -199,6 +199,80 @@ async function createApplication() {
         });
         return;
       }
+      if (method === "POST" && url.pathname === "/api/provider/test") {
+        if (!allowRate(request)) {
+          sendJson(response, 429, { error: "Too many requests. Wait a minute and try again." });
+          return;
+        }
+        await readJson(request);
+        if (!provider.isConfigured()) {
+          sendJson(response, 503, {
+            status: "not_configured",
+            error: "AI provider is not configured. Add NVIDIA_API_KEY to .env, then restart the server."
+          });
+          return;
+        }
+
+        const startedAt = Date.now();
+        let result;
+        try {
+          result = await provider.chat({
+            messages: [{
+              role: "user",
+              content: "Call the nemotron_connection_check function exactly once with ok set to true. Do not reply with normal text."
+            }],
+            tools: [{
+              type: "function",
+              function: {
+                name: "nemotron_connection_check",
+                description: "Confirms that this model can call tools.",
+                parameters: {
+                  type: "object",
+                  properties: { ok: { type: "boolean" } },
+                  required: ["ok"],
+                  additionalProperties: false
+                }
+              }
+            }],
+            tool_choice: "required",
+            temperature: 0,
+            max_tokens: 256
+          });
+        } catch (error) {
+          sendJson(response, 502, {
+            status: "error",
+            error: String(error.message || "Provider connection failed").slice(0, 700)
+          });
+          return;
+        }
+
+        const message = result.choices[0].message;
+        const toolCall = Array.isArray(message.tool_calls)
+          ? message.tool_calls.find((call) => call.function?.name === "nemotron_connection_check")
+          : null;
+        let toolArguments = null;
+        try {
+          toolArguments = toolCall ? JSON.parse(toolCall.function.arguments || "{}") : null;
+        } catch {
+          toolArguments = null;
+        }
+        if (!toolCall || toolArguments?.ok !== true) {
+          sendJson(response, 502, {
+            status: "error",
+            error: "The provider responded, but the required function-calling check did not pass. Confirm that the selected model supports tool calling."
+          });
+          return;
+        }
+
+        sendJson(response, 200, {
+          status: "connected",
+          model: result.model || config.aiModel,
+          functionCalling: true,
+          latencyMs: Date.now() - startedAt
+        });
+        return;
+      }
+
       if (method === "GET" && url.pathname === "/api/tasks") {
         sendJson(response, 200, { tasks: await store.listTasks() });
         return;
