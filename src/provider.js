@@ -1,4 +1,4 @@
-import { isNvidiaEndpoint } from "./config.js";
+import { isNvidiaEndpoint, isOpenRouterEndpoint } from "./config.js";
 
 const MAX_PROVIDER_RESPONSE_BYTES = 4 * 1024 * 1024;
 
@@ -50,7 +50,7 @@ export class OpenAICompatibleProvider {
 
   async chat(payload) {
     if (!this.isConfigured()) {
-      throw new Error("AI provider is not configured. Add NVIDIA_API_KEY to .env, or set AI_BASE_URL and AI_API_KEY for another OpenAI-compatible provider.");
+      throw new Error("AI provider is not configured. Add OPENROUTER_API_KEY to .env, or configure AI_API_KEY for another OpenAI-compatible provider.");
     }
 
     // This client consumes one complete JSON document; explicitly disable the
@@ -68,11 +68,14 @@ export class OpenAICompatibleProvider {
         ...(effort === "medium" ? { medium_effort: true } : {})
       };
     }
+ else if (isOpenRouterEndpoint(this.config.aiBaseUrl)) {
+      requestBody.reasoning_effort = this.config.aiReasoningEffort || "medium";
+    }
 
     let response;
     try {
       const headers = { "content-type": "application/json" };
-      if (this.config.aiApiKey) headers.authorization = "Bearer " + this.config.aiApiKey;
+      if (this.config.aiApiKey) headers.authorization = "Bearer " + this.config.aiApiKey;\n      if (isOpenRouterEndpoint(this.config.aiBaseUrl)) headers["x-title"] = "Nemotron AI Platform";
       response = await this.fetchImpl(this.endpoint(), {
         method: "POST",
         headers,
@@ -90,7 +93,7 @@ export class OpenAICompatibleProvider {
     if (response.status === 202) {
       const requestId = response.headers?.get?.("nvcf-reqid") || response.headers?.get?.("request-id");
       throw new Error(
-        "NVIDIA accepted this request asynchronously (HTTP 202)" +
+        "The AI provider accepted this request asynchronously (HTTP 202)" +
         (requestId ? " with request ID " + requestId : "") +
         ". This client currently supports completed JSON responses only; retry with a smaller task or a provider endpoint that completes synchronously."
       );
