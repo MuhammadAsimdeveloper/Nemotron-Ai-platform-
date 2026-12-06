@@ -155,7 +155,7 @@ test("provider preflight verifies function calling against a configured compatib
             type: "function",
             function: {
               name: "nemotron_connection_check",
-              arguments: "{\\"ok\\":true}"
+              arguments: '{"ok":true}'
             }
           }]
         }
