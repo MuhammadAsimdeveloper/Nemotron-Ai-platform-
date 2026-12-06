@@ -1,8 +1,8 @@
 # Nemotron AI Platform
 
-A local-first AI engineering workbench powered by NVIDIA Nemotron or another OpenAI-compatible inference endpoint.
+A local-first AI engineering workbench powered by NVIDIA Nemotron through OpenRouter, NVIDIA NIM, or another OpenAI-compatible inference endpoint.
 
-> **Free-first:** the application has no paid runtime dependencies and does not require a database, Docker, or a hosted backend. NVIDIA currently lists a free prototype endpoint for Nemotron 3 Ultra, but model access, quotas, and free availability are controlled by NVIDIA and can change. This is not unlimited free inference.
+> **Free-first:** the application has no paid runtime dependencies and does not require a database, Docker, or a hosted backend. The default OpenRouter model is the free Nemotron 3 Ultra variant. Free model access is rate limited and provider availability can change; it is not unlimited inference.
 
 ## What is included
 
@@ -29,7 +29,7 @@ Open PowerShell in the cloned repository:
     notepad .env
     npm.cmd start
 
-The setup script creates .env, workspace, and data folders, checks the Node version, runs syntax checks, and executes tests. Add your NVIDIA API key to .env before submitting agent tasks. Then open:
+The setup script creates .env, workspace, and data folders, checks the Node version, runs syntax checks, and executes tests. Add your OpenRouter key to .env before submitting agent tasks. Then open:
 
     http://127.0.0.1:8787
 
@@ -37,18 +37,25 @@ After adding the key and restarting the server, open the dashboard and select **
 
 The dashboard can load without a provider key, but AI tasks will not run until a provider is configured.
 
-## Enable hosted Nemotron
+## Enable Nemotron through OpenRouter (recommended)
 
-1. Create an API key at https://build.nvidia.com/.
-2. Copy it into the NVIDIA_API_KEY value in .env.
-3. Keep the default NVIDIA endpoint and model unless your account or provider documentation specifies another value.
-4. Restart the server.
+1. Create an account at https://openrouter.ai/.
+2. Create an API key at https://openrouter.ai/settings/keys.
+3. Paste it into the OPENROUTER_API_KEY value in .env.
+4. Keep the default endpoint and model shown in .env.example.
+5. Restart the server, then select **Test API connection** in the dashboard.
 
-Default endpoint: https://integrate.api.nvidia.com/v1/chat/completions
+Default endpoint: https://openrouter.ai/api/v1/chat/completions
 
-Default model: nvidia/nemotron-3-ultra-550b-a55b
+Default model: nvidia/nemotron-3-ultra-550b-a55b:free
 
-The provider uses NVIDIA's OpenAI-compatible chat-completions API. Medium-effort reasoning is enabled by default for a balanced coding workflow. Set AI_REASONING_EFFORT to none or high to change it.
+The free model variant supports function calling. OpenRouter's current free-tier limits are 20 requests per minute and 50 requests per day; these limits can change. A single agent task can use several model requests, so use the task queue thoughtfully.
+
+### Use direct NVIDIA NIM or another provider
+
+Direct NVIDIA NIM remains supported where your account has access. Set NVIDIA_API_KEY, change AI_BASE_URL to https://integrate.api.nvidia.com/v1, and set AI_MODEL to nvidia/nemotron-3-ultra-550b-a55b. For other OpenAI-compatible providers, set AI_BASE_URL, AI_MODEL, and AI_API_KEY as required.
+
+OpenRouter uses the standard OpenAI-compatible chat-completions API. Medium-effort reasoning is enabled by default. Set AI_REASONING_EFFORT to none or high to change it.
 
 ## Use a local model
 
@@ -91,7 +98,7 @@ See .env.example for every available setting.
 | AI_MAX_TOOL_CALLS | 12 | Maximum tool executions per task |
 | AI_ALLOW_NO_KEY | false | Enable only for local endpoints that do not require a key |
 
-Remote provider URLs must use HTTPS. Plain HTTP is permitted only for loopback endpoints such as local Ollama.
+Remote provider URLs must use HTTPS. Plain HTTP is permitted only for loopback endpoints such as local Ollama. When OPENROUTER_API_KEY is present, the app automatically switches legacy NVIDIA default endpoint/model settings to OpenRouter so existing .env files only need the new key added.
 
 ## API
 
