@@ -7,7 +7,7 @@ A local-first AI engineering workbench powered by NVIDIA Nemotron through OpenRo
 ## What is included
 
 - Five specialist agents: Engineering Lead, Architect, Code Reviewer, QA Engineer, and Security Reviewer.
-- OpenAI-compatible provider adapter for NVIDIA NIM and local inference endpoints.
+- OpenAI-compatible provider adapter for OpenRouter, NVIDIA NIM, and local inference endpoints.
 - Bounded workspace file listing, safe reads, and source-text search.
 - Full file replacement proposals with explicit human approval and stale-file checks.
 - Local task history, a sequential queue capped at four pending/running tasks, approval queue, and responsive dashboard.
@@ -87,9 +87,10 @@ See .env.example for every available setting.
 | PORT | 8787 | HTTP port |
 | WORKSPACE_DIR | ./workspace | Project folder available to agent tools |
 | DATA_DIR | ./data | Local task and approval store |
-| AI_BASE_URL | NVIDIA NIM | OpenAI-compatible API base URL |
-| NVIDIA_API_KEY | empty | Hosted NVIDIA API key |
-| AI_API_KEY | empty | Optional generic provider key; takes precedence |
+| AI_BASE_URL | OpenRouter | OpenAI-compatible API base URL |
+| OPENROUTER_API_KEY | empty | Recommended hosted provider key |
+| NVIDIA_API_KEY | empty | Direct NVIDIA NIM key, where available |
+| AI_API_KEY | empty | Generic provider key; takes precedence |
 | AI_MODEL | Nemotron 3 Ultra | Model identifier |
 | AI_TIMEOUT_MS | 120000 | Provider request timeout |
 | AI_REASONING_EFFORT | medium | none, medium, or high |
@@ -98,7 +99,7 @@ See .env.example for every available setting.
 | AI_MAX_TOOL_CALLS | 12 | Maximum tool executions per task |
 | AI_ALLOW_NO_KEY | false | Enable only for local endpoints that do not require a key |
 
-Remote provider URLs must use HTTPS. Plain HTTP is permitted only for loopback endpoints such as local Ollama. When OPENROUTER_API_KEY is present, the app automatically switches legacy NVIDIA default endpoint/model settings to OpenRouter so existing .env files only need the new key added.
+Remote provider URLs must use HTTPS. Plain HTTP is permitted only for loopback endpoints such as local Ollama. When OPENROUTER_API_KEY is present, the app automatically switches legacy NVIDIA default endpoint/model settings to OpenRouter, so existing .env files only need the new key added.
 
 ## API
 
