@@ -208,7 +208,7 @@ async function createApplication() {
         if (!provider.isConfigured()) {
           sendJson(response, 503, {
             status: "not_configured",
-            error: "AI provider is not configured. Add NVIDIA_API_KEY to .env, then restart the server."
+            error: "AI provider is not configured. Add OPENROUTER_API_KEY to .env, then restart the server."
           });
           return;
         }
@@ -295,7 +295,7 @@ async function createApplication() {
         }
         if (!provider.isConfigured()) {
           sendJson(response, 503, {
-            error: "AI provider is not configured. Add NVIDIA_API_KEY to .env or configure a local OpenAI-compatible endpoint, then restart the server."
+            error: "AI provider is not configured. Add OPENROUTER_API_KEY to .env or configure a local OpenAI-compatible endpoint, then restart the server."
           });
           return;
         }
