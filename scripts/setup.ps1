@@ -25,8 +25,13 @@ if (-not $npmCommand) {
 }
 
 if (-not (Test-Path ".env")) {
-  Copy-Item ".env.example" ".env"
-  Write-Host "Created .env from .env.example. Add your OPENROUTER_API_KEY to enable hosted inference." -ForegroundColor Yellow
+  if (Test-Path "openrouter.env.example") {
+    Copy-Item "openrouter.env.example" ".env"
+    Write-Host "Created .env from openrouter.env.example. Replace PASTE_YOUR_OPENROUTER_API_KEY_HERE with your OpenRouter key." -ForegroundColor Yellow
+  } else {
+    Copy-Item ".env.example" ".env"
+    Write-Host "Created .env from .env.example. Add your OPENROUTER_API_KEY to enable hosted inference." -ForegroundColor Yellow
+  }
 }
 if (-not (Test-Path "workspace")) {
   New-Item -ItemType Directory -Path "workspace" | Out-Null
