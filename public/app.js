@@ -157,12 +157,40 @@ function renderStats() {
   $("#stat-completed").textContent = state.tasks.filter((task) => task.status === "completed").length;
   $("#stat-approvals").textContent = state.approvals.filter((item) => item.status === "pending").length;
   $("#approval-nav-count").textContent = state.approvals.filter((item) => item.status === "pending").length;
-  $("#stat-provider").textContent = state.config?.providerConfigured ? "Key detected" : "Not configured";
-  $("#stat-model").textContent = state.config?.providerConfigured
+  const configured = Boolean(state.config?.providerConfigured);
+  $("#stat-provider").textContent = configured ? "Key detected" : "Not configured";
+  $("#stat-model").textContent = configured
     ? state.config.model + " · Key presence only"
     : "Add a key in .env to enable inference";
-  $("#connection-dot").classList.toggle("green", Boolean(state.config?.providerConfigured));
-  $("#connection-label").textContent = state.config?.providerConfigured ? "API key detected" : "Provider needs setup";
+  $("#connection-dot").classList.toggle("green", configured);
+  $("#connection-label").textContent = configured ? "API key detected" : "Provider needs setup";
+  $("#test-provider").disabled = !configured;
+}
+
+async function testProvider() {
+  const button = $("#test-provider");
+  const result = $("#provider-test-result");
+  button.disabled = true;
+  button.textContent = "Testing connection…";
+  result.className = "provider-test-result";
+  result.textContent = "";
+
+  try {
+    const response = await api("/api/provider/test", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+    result.classList.add("success");
+    result.textContent = "Connected · tool calling verified · " + response.latencyMs + " ms";
+    notify("Provider connection and tool calling verified.");
+  } catch (error) {
+    result.classList.add("error");
+    result.textContent = error.message;
+    notify("Provider connection test failed.");
+  } finally {
+    button.disabled = !state.config?.providerConfigured;
+    button.textContent = "Test API connection →";
+  }
 }
 
 async function refresh() {
@@ -187,6 +215,7 @@ document.querySelectorAll("[data-view]").forEach((button) => {
 $("#header-new-task").addEventListener("click", () => setView("new-task"));
 $("#welcome-new-task").addEventListener("click", () => setView("new-task"));
 $("#agent-select").addEventListener("change", updateAgentDescription);
+$("#test-provider").addEventListener("click", testProvider);
 
 $("#task-form").addEventListener("submit", async (event) => {
   event.preventDefault();
